@@ -1,0 +1,64 @@
+# Public documentation site for PrimaryAnalitics (docs/public only).
+#
+# - pull_request: strict build + link/llms checks (no deploy).
+# - workflow_dispatch: manual run; the deploy job requires approval of the
+#   "github-pages" environment (create it in Settings -> Environments, with
+#   required reviewers if you want a human gate). A plain push to main does
+#   NOT publish the site.
+#
+# No tokens or secrets are stored in this file.
+
+name: Public docs site
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-site-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Strict build + checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install docs dependencies
+        run: pip install -r requirements-docs.txt
+      - name: Build site (strict) and verify llms copies
+        run: python scripts/build_public_docs.py
+
+  deploy:
+    name: Deploy to GitHub Pages (manual, environment approval)
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install docs dependencies
+        run: pip install -r requirements-docs.txt
+      - name: Build site (strict) and verify llms copies
+        run: python scripts/build_public_docs.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

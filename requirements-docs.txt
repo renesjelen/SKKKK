@@ -1,0 +1,4 @@
+# Documentation site dependencies — separate from the app venv.
+# Install into a dedicated environment, e.g.:
+#   python -m venv .venv-docs && .venv-docs\Scripts\pip install -r requirements-docs.txt
+mkdocs-material>=9.5,<10

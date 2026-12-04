@@ -1,5 +1,20 @@
 # PrimaryAnalitics — живая память проекта
 
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![Release](https://img.shields.io/github/v/release/renesjelen/SKKKK)
+
+## Overview (English)
+
+PrimaryAnalitics is a self-hosted project memory system for small teams (up to ~20 people). It runs on one Windows machine with a single GPU and turns meeting recordings, live meetings and documents into a verifiable per-project knowledge base: transcripts with named speakers, decisions and tasks, contradictions, the current spec, and chat answers that cite their sources.
+
+- **Dual ASR hearing**: Parakeet-TDT 0.6B v3 produces the canonical text and timeline; GigaAM-v3 runs as an independent second pass for cross-checking disputed segments. Diarization: Nemotron 3 (up to 8 speakers) with a Sortformer fallback.
+- **Knowledge base per project**: LLM-extracted entities, a link graph in SQLite, semantic search (bge-m3 via Ollama on CPU + sqlite-vec), contradiction detection, and automatic rebuild of the current spec with version history.
+- **MCP for external AI agents**: a project MCP server (`primaryanalitics-project`, 28 tools over Streamable HTTP with scoped Bearer tokens) plus a separate codebase index MCP for developer agents.
+- **Two LLM modes**: fully local via LM Studio (default), or Cursor API — in the latter mode LLM steps send text to an external service, so the system is not fully offline in that mode.
+
+Full English version: [README.en.md](README.en.md) · Public documentation site source: [`docs/public/`](docs/public/) (built by `.github/workflows/docs.yml`, deployed manually after owner approval).
+
+---
+
 ## Как работает портал — 60 секунд
 
 Процедурная инфографика всего конвейера: от записи созвона и документов к проверяемой базе знаний — «двойной слух» распознавания речи, говорящие по голосу, решения, задачи и противоречия, чат со ссылками на источник. Всё работает локально — одна GPU 24 ГБ, без внешних API.
@@ -199,3 +214,7 @@ scripts\PrimaryAnalitics-3-Запуск-LM-Studio.bat   # или …-2-Запу�
 ## Что не хранится в git
 
 Секреты (`.env`, `Login_up.txt`), виртуальные окружения, веса моделей, бинарники (Caddy, LiveKit, FFmpeg, LibreOffice), рабочие данные проектов, **записи встреч**, бэкапы БД и результаты оценок. Всё это создаётся установкой или живёт только на рабочей машине.
+
+## Лицензия
+
+Открытая лицензия [MIT](LICENSE).

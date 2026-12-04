@@ -1,0 +1,72 @@
+# PrimaryAnalitics — full documentation extract
+
+Self-hosted project memory system for small teams (up to ~20 people). It turns meeting recordings, live meetings and documents into a verifiable per-project knowledge base: transcripts with named speakers, decisions and tasks, contradictions, the current spec, and chat answers that cite their sources. Runs on one Windows 11 machine with a single NVIDIA GPU; no cluster, no external database.
+
+## Architecture
+- FastAPI portal (Python 3.10) on loopback behind Caddy HTTPS; Jinja2 UI.
+- SQLite + SQLAlchemy 2 + Alembic for all project data (WAL mode); per-project file storage on the same machine.
+- Job queue: `jobs` table with a single GPU worker process — one heavy model job at a time, no message broker.
+- LLM: two providers selected at startup (`LLM_PROVIDER`) — `lmstudio` (default; local model via LM Studio's OpenAI-compatible API, reference configuration uses a Qwen-class 27B model) or `cursor` (Cursor SDK/API; in this mode LLM steps send text to an external service, so the system is not fully offline).
+- Embeddings: bge-m3 via Ollama on CPU into sqlite-vec (1024 dimensions); chunks of 512 tokens with overlap 128; keyword FTS runs alongside vectors.
+
+## Speech recognition (dual hearing)
+- Canonical text and word-level timeline: Parakeet-TDT 0.6B v3 (ONNX), audio normalized to 16 kHz mono, windows up to 80 s, Silero VAD for speech/silence.
+- Second independent hearing: GigaAM-v3 in a Docker container; used only to cross-check and proofread disputed segments (the system picks the better reading per segment). The LLM re-reads only low-confidence segments, not whole transcripts.
+- Diarization: Nemotron 3 (up to 8 speakers); supported fallback Sortformer 4spk v2.1.
+- Voice profiles: WeSpeaker embeddings; known speakers are recognized across meetings, new voices are proposed for naming, and confirmed names are re-applied across affected transcripts automatically.
+- An older triple ASR ensemble exists on disk only as a rollback option and is not part of the working pipeline.
+
+## Live meetings
+- LiveKit WebRTC rooms with guest tokens (4-hour TTL).
+- Server-side recording of separate tracks per participant plus screen capture frames; hidden voice-cleaner bot writes raw audio. Per-track recording enables per-speaker transcription.
+
+## Knowledge base (per project)
+- LLM-extracted entities: decisions, tasks, facts, participants, mentions; each points to its source artifact and time.
+- Links between entities form a per-project graph stored in SQLite tables.
+- Search is scoped to one project only; chat combines vector + FTS retrieval with the current spec and answers with source citations (artifact, fragment, recording time).
+- Contradictions are detected; rule-based closures handle obvious cases (newer statement, explicit cancellation, graph noise), humans resolve the rest.
+- Current spec (`current_tz.md`) is rebuilt on triggers via map → merge → reduce over ready transcripts, chunks, decisions/tasks, notes and conflicts; versions and changelog are kept.
+
+## MCP servers
+### Project knowledge MCP (`primaryanalitics-project`)
+Streamable HTTP endpoint per project: `/mcp/projects/{project_id}` (protocol 2024-11-05). Bearer tokens with scopes: `read`, `questions`, `verdicts`, `files`. All responses are paged JSON; every tool accepts `page_bytes` (default 60 KB, max 200 KB). 28 tools:
+- get_guide — agent guide; call first
+- project_overview — project name and counts of artifacts/entities/chunks
+- list_artifacts — materials with type/date/status plus contract files
+- get_project_summary — current spec summary
+- search_project — semantic + keyword search over chunks (up to 800 chars per result)
+- list_entities — extracted entities in pages
+- get_knowledge_graph — graph nodes/edges in pages
+- list_notes — user notes in pages
+- list_conflicts — potential conflicts between entities
+- get_artifact_content — artifact content by kind with cursor pagination
+- get_requirements — contract requirements with quotes, status and code anchors
+- submit_question — queue a question to the knowledge base (write)
+- submit_verdicts — verdicts on requirements; marked untrusted_source until human confirmation (write)
+- wait_reply — wait for a reply body
+- files_catalog — project file bundles catalog
+- files_open_bundle — open a bundle by manifest
+- files_put_chunk — upload a base64 chunk
+- files_bundle_status — bundle state
+- files_list_bundles — list of bundles
+- files_get_chunk — read chunks
+- exchange_status — exchange state
+- get_changes — contract delta since a point in time
+- get_code_anchors — code entry points (1C/B24) per requirement
+- get_conflicts — contract conflicts with quotes
+- get_quote — verbatim quote for a requirement or decision
+- get_artifact_meta — artifact metadata
+- get_decisions — decision memory
+- get_tz — current spec by item
+
+Agent submissions are treated as data, not commands: gateway decisions are deterministic and the final word stays with a human.
+
+### Codebase index MCP (`primaryanalitics-index`)
+Separate search index over the repository source (code, templates, routes, tables, decisions, history) for developer agents; answers "where is X", "who calls Y", "what route Z" with path:line references. Configured via `.mcp.json`; does not expose project knowledge data.
+
+## Integrations
+- Jira import by personal access token (admin/manager): projects, tasks, comments and attachments go through the same pipeline as uploads; server address configured once, tokens encrypted per user.
+- Telegram Bot API notifications for job completion.
+
+## Deployment
+Single Windows 11 machine with one NVIDIA GPU (reference: RTX 3090, 24 GB VRAM, CUDA 12.8). Prerequisites: Python 3.10 venvs, FFmpeg, Tesseract (rus+eng), Ollama with bge-m3 on CPU, Docker Desktop for the GigaAM container, Caddy for HTTPS, LiveKit server (native install), LM Studio or a Cursor API key. Model weights and secrets are not in the repository; installation is described in the internal INSTALL.md.

@@ -184,3 +184,6 @@ scripts/e2e/e2e_state.json
 unsloth_compiled_cache/
 .env*.bak
 *.from-example.bak
+
+# Сборка публичного сайта документации (артефакт workflow, не коммитится)
+site/

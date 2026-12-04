@@ -1,0 +1,15 @@
+# PrimaryAnalitics
+
+> Self-hosted project memory for small teams (up to ~20 people) on one Windows machine with a single GPU: meeting transcription with dual ASR hearing, document extraction, a per-project knowledge base (entities, graph, semantic search), current spec rebuild, RAG chat with source citations, and MCP servers for external AI agents.
+
+## Documentation
+- [Overview](https://renesjelen.github.io/SKKKK/): what the system is, who it is for, FAQ
+- [Architecture](https://renesjelen.github.io/SKKKK/architecture/): components, technologies, data pipeline
+- [Meetings and ASR](https://renesjelen.github.io/SKKKK/meetings-and-asr/): Parakeet-TDT + GigaAM dual hearing, Nemotron 3 diarization with Sortformer fallback
+- [Knowledge and Search](https://renesjelen.github.io/SKKKK/knowledge-and-search/): entities, graph, sqlite-vec index, contradictions, spec rebuild
+- [MCP for Agents](https://renesjelen.github.io/SKKKK/mcp/): project knowledge MCP (28 tools) and codebase index MCP
+- [Deployment Overview](https://renesjelen.github.io/SKKKK/deployment-overview/): hardware/software requirements, LLM modes
+- [Privacy](https://renesjelen.github.io/SKKKK/privacy/): data processing and publication constraints
+
+## Repository
+- Source code: https://github.com/renesjelen/SKKKK
