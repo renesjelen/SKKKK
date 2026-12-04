@@ -901,6 +901,8 @@
           <thead>
             <tr>
               <th>ID</th>
+              <th>Когда</th>
+              <th>Участники</th>
               <th>Статус</th>
               <th>Ссылка</th>
               <th>Проанализировать</th>
@@ -908,7 +910,7 @@
             </tr>
           </thead>
           <tbody id="meetings-body">
-            <tr><td colspan="5" class="text-muted small">Загрузка…</td></tr>
+            <tr><td colspan="7" class="text-muted small">Загрузка…</td></tr>
           </tbody>
           </table>
       </div>
@@ -2950,7 +2952,26 @@ const MEETING_ANALYZE = {
   done: 'Готово',
   error: MEETING_RETRY,
 };
-const MEETINGS_COLSPAN = 5;
+const MEETINGS_COLSPAN = 7;
+const MEETING_END_CONFIRM = 'Завершить встречу для всех участников? Все выйдут из комнаты, гостевая ссылка перестанет действовать.';
+const MEETING_PEOPLE_SHOWN = 3;
+
+// Когда была встреча: начало, иначе создание. Время сервера без пояса — UTC.
+function meetingWhen(m) {
+  const raw = m.started_at || m.created_at;
+  if (!raw) return '—';
+  const d = new Date(/Z$|[+-]\d\d:?\d\d$/.test(raw) ? raw : `${raw}Z`);
+  return isNaN(d) ? raw : d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+// Кто был: первые имена и «ещё N» — чтобы встречи в списке различались не только номером
+function meetingPeople(m) {
+  const people = Array.isArray(m.people) ? m.people : [];
+  if (!people.length) return '<span class="text-muted">—</span>';
+  const shown = people.slice(0, MEETING_PEOPLE_SHOWN).map((n) => escapeHtml(n)).join(', ');
+  const more = people.length > MEETING_PEOPLE_SHOWN ? ` <span class="text-muted">и ещё ${people.length - MEETING_PEOPLE_SHOWN}</span>` : '';
+  return `<span title="${escapeAttr(people.join(', '))}">${shown}${more}</span>`;
+}
 
 function meetingStatusLabel(status) {
   return MEETING_STATUS[status] || status || '—';
@@ -3067,6 +3088,8 @@ async function loadMeetings() {
       const delBtn = `<button type="button" class="btn btn-sm btn-outline-secondary meeting-delete d-inline-flex align-items-center" data-id="${m.id}" data-bs-toggle="modal" data-bs-target="#deleteMeetingModal" title="${escapeAttr(delLabel)}" aria-label="${escapeAttr(delLabel)}">${deleteIconSvg()}</button>`;
       return `<tr>
         <td>${m.id}</td>
+        <td class="small text-nowrap">${escapeHtml(meetingWhen(m))}</td>
+        <td class="small">${meetingPeople(m)}</td>
         <td>${escapeHtml(meetingStatusLabel(m.status))}</td>
         <td class="small"><span title="${escapeAttr(linkState.title)}">${escapeHtml(linkState.text)}</span></td>
         <td>${meetingAnalyzeCell(m)}</td>
@@ -3097,6 +3120,8 @@ async function loadMeetings() {
             <span class="badge text-bg-light text-dark border">${escapeHtml(meetingStatusLabel(m.status))}</span>
           </div>
           <div class="ds-card-facts">
+            <span>Когда</span><span>${escapeHtml(meetingWhen(m))}</span>
+            <span>Участники</span><span>${meetingPeople(m)}</span>
             <span>Ссылка</span><span title="${escapeAttr(linkState.title)}">${escapeHtml(linkState.text)}</span>
             <span>Анализ</span><span class="ds-analyze">${meetingAnalyzeCell(m) || '<span class="text-muted">—</span>'}</span>
           </div>
@@ -3119,7 +3144,11 @@ function bindMeetingButtons(root) {
     btn.addEventListener('click', () => meetingAction(btn, 'start', 'Начинаю…'));
   });
   root.querySelectorAll('.meeting-end').forEach((btn) => {
-    btn.addEventListener('click', () => meetingAction(btn, 'end', 'Завершаю…'));
+    // В комнате «Завершить для всех» спрашивает подтверждение — в списке тоже: один щелчок выкидывал всех из созвона
+    btn.addEventListener('click', () => {
+      if (!window.confirm(MEETING_END_CONFIRM)) return;
+      meetingAction(btn, 'end', 'Завершаю…');
+    });
   });
   root.querySelectorAll('.meeting-revoke').forEach((btn) => {
     btn.addEventListener('click', () => meetingAction(btn, 'revoke-link', 'Отзываю…'));

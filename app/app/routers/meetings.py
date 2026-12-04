@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
-from fastapi.responses import Response
+from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, status, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -24,9 +23,12 @@ from app.app.services.meetings import (
     join_guest,
     join_member,
     leave_participant,
+    check_presence_key,
     heartbeat_participant,
+    state_payload,
     list_meetings,
     meeting_by_token,
+    meeting_people,
     member_payload,
     ongoing_meetings,
     ongoing_payload,
@@ -51,6 +53,7 @@ class GuestJoinIn(BaseModel):
 
 class LeaveIn(BaseModel):
     identity: str = Field(min_length=1, max_length=128)
+    key: str | None = Field(default=None, max_length=64)  # ключ присутствия гостя из ответа на вход
 
 
 def _staff_meeting(db: Session, user: User, project_id: int, meeting_id: int):
@@ -78,9 +81,11 @@ def list_project_meetings(
     user: Annotated[User, Depends(get_current_user)],
 ):
     require_meeting_staff(db, user, project_id)
+    rows = list_meetings(db, project_id)
+    people = meeting_people(db, [row.id for row in rows])
     return [
-        member_payload(settings, row, public_token=None, db=db, actor=user)
-        for row in list_meetings(db, project_id)
+        member_payload(settings, row, public_token=None, db=db, actor=user, people=people.get(row.id, []))
+        for row in rows
     ]
 
 
@@ -106,6 +111,17 @@ def get_project_meeting(
 ):
     meeting = _staff_meeting(db, user, project_id, meeting_id)
     return member_payload(settings, meeting, public_token=None, db=db, actor=user)
+
+
+@router.get("/projects/{project_id}/meetings/{meeting_id}/state")
+def project_meeting_state(
+    project_id: int,
+    meeting_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    user: Annotated[User, Depends(get_current_user)],
+):
+    """Лёгкое состояние встречи для комнаты (опрос): идёт ли она и идёт ли запись. Дорожки и разбор здесь не читаются."""
+    return state_payload(_staff_meeting(db, user, project_id, meeting_id))
 
 
 @router.post("/projects/{project_id}/meetings/{meeting_id}/start")
@@ -200,18 +216,38 @@ def _own_member_identity(user: User, identity: str) -> None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
 
-@router.post("/projects/{project_id}/meetings/{meeting_id}/heartbeat", status_code=status.HTTP_204_NO_CONTENT)
+@router.post("/projects/{project_id}/meetings/{meeting_id}/heartbeat")
 def staff_meeting_heartbeat(
     project_id: int,
     meeting_id: int,
     body: LeaveIn,
+    request: Request,
     db: Annotated[Session, Depends(get_db)],
+    settings: Annotated[Settings, Depends(get_settings)],
     user: Annotated[User, Depends(get_current_user)],
 ):
+    """Отметка присутствия сотрудника. Пока он в идущей встрече, вход в портал продлевается: иначе по истечении 8 часов
+    страница комнаты уходила на /login и звонок обрывался. Ответ 204 — без продления; 200 с новым токеном — продлён."""
     meeting = _staff_meeting(db, user, project_id, meeting_id)
     _own_member_identity(user, body.identity)
     if not heartbeat_participant(db, meeting, body.identity):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Participant not found")
+    from app.app.dependencies import renew_session_if_due
+
+    token = renew_session_if_due(request, settings, user)
+    if not token:
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+    from fastapi.responses import JSONResponse
+
+    from app.app.dependencies import set_session_cookie
+
+    response = JSONResponse({"access_token": token})
+    # Cookie обновляем, только если она пришла с запросом: после «Выйти» в другой вкладке её нет — и вход не возвращается
+    from app.app.dependencies import SESSION_COOKIE_NAME
+
+    if request.cookies.get(SESSION_COOKIE_NAME):
+        set_session_cookie(response, request, settings, token)
+    return response
 
 
 @router.post("/projects/{project_id}/meetings/{meeting_id}/leave", status_code=status.HTTP_204_NO_CONTENT)
@@ -289,6 +325,7 @@ def public_meeting_leave(token: str, body: LeaveIn, db: Annotated[Session, Depen
     meeting = meeting_by_token(db, token)
     if not body.identity.startswith("guest:"):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+    check_presence_key(meeting, body.identity, body.key)
     leave_participant(db, meeting, body.identity)
 
 
@@ -297,6 +334,7 @@ def public_meeting_heartbeat(token: str, body: LeaveIn, db: Annotated[Session, D
     meeting = meeting_by_token(db, token)
     if not body.identity.startswith("guest:"):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+    check_presence_key(meeting, body.identity, body.key)
     if not heartbeat_participant(db, meeting, body.identity):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Participant not found")
 

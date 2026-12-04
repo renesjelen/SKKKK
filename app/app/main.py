@@ -129,7 +129,7 @@ async def lifespan(_app: FastAPI):
 
     async def _stale_loop():
         from app.app.models.meeting import STATUS_LIVE, Meeting
-        from app.app.services.meetings import end_abandoned_meetings, mark_stale_participants
+        from app.app.services.meetings import mark_stale_participants
         while True:
             await asyncio.sleep(30)
             def _cleanup() -> None:
@@ -138,8 +138,14 @@ async def lifespan(_app: FastAPI):
                 try:
                     for meeting in db.query(Meeting).filter(Meeting.status == STATUS_LIVE).all():
                         mark_stale_participants(db, meeting)
-                    # После отметки ушедших: пустая live закрывается, рекордер отпускает файлы.
-                    end_abandoned_meetings(db)
+                    # Все вышли больше минуты назад — встреча завершается сама (решение владельца 2026-11-12).
+                    from app.app.services.meetings import auto_end_abandoned
+
+                    auto_end_abandoned(db, settings)
+                    # Удалённые гости и те, кого портал не впускал, выводятся из идущих комнат (токен комнаты не отозвать).
+                    from app.app.services.meetings import enforce_room_members
+
+                    enforce_room_members(db, settings)
                 finally:
                     db.close()
 

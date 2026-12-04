@@ -123,6 +123,9 @@ def build_livekit_yaml(*, node_ip: str, turn_domain: str, api_key: str, api_secr
             f"  udp_port: {TURN_UDP_PORT}",
             f"  relay_range_start: {TURN_RELAY_START}",
             f"  relay_range_end: {RTC_UDP_END}",
+            # Комнаты создаёт только портал (livekit_admin.ensure_room): по старому токену завершённой встречи комнату не открыть.
+            "room:",
+            "  auto_create: false",
             "keys:",
             f"  {api_key}: {api_secret}",
             "logging:",

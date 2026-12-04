@@ -53,8 +53,39 @@ EVENT_GAP = "gap"
 MEMBER_PREFIX = "member:"
 
 
+_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
+_env_cache: tuple[float, dict[str, str]] | None = None
+
+
+def setting_raw(name: str, default: str = "") -> str:
+    """Значение настройки записи — одно для портала и обоих рекордеров: строка в файле .env, иначе переменная окружения.
+
+    Раньше рекордер голоса читал .env, а рекордер экрана и страница гостя — окружение процесса (портал .env туда не
+    выгружает): MEETING_SCREEN_RECORD=0 в .env ничего не выключал, а MEETING_RECORD=0 останавливал только голос, и гостю
+    при этом показывалось, что запись идёт."""
+    global _env_cache
+    try:
+        stamp = _ENV_FILE.stat().st_mtime
+    except OSError:
+        return os.environ.get(name, default)
+    if _env_cache is None or _env_cache[0] != stamp:
+        values: dict[str, str] = {}
+        try:
+            for raw in _ENV_FILE.read_text(encoding="utf-8").splitlines():
+                line = raw.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    key, value = line.split("=", 1)
+                    values[key.strip()] = value.split(" #", 1)[0].strip().strip('"').strip("'")
+        except OSError:
+            values = {}
+        _env_cache = (stamp, values)
+    if name in _env_cache[1]:
+        return _env_cache[1][name]
+    return os.environ.get(name, default)
+
+
 def recording_enabled(raw: str | None = None) -> bool:
-    value = (os.environ.get(RECORD_ENV, "1") if raw is None else raw).strip().lower()
+    value = (setting_raw(RECORD_ENV, "1") if raw is None else raw).strip().lower()
     if not value:
         return True
     return value not in OFF_VALUES
@@ -64,7 +95,7 @@ def screen_recording_enabled(record_raw: str | None = None, screen_raw: str | No
     if not recording_enabled(record_raw):
         return False
     value = (
-        os.environ.get(SCREEN_RECORD_ENV, "1") if screen_raw is None else screen_raw
+        setting_raw(SCREEN_RECORD_ENV, "1") if screen_raw is None else screen_raw
     ).strip().lower()
     if not value:
         return True

@@ -92,6 +92,16 @@ def _data_dir() -> Path:
     return Path(_env("DATA_DIR") or str(ROOT / "data"))
 
 
+def _touch_heartbeat() -> None:
+    """Отметка «рекордер жив» для портала (edge_runtime): зависший процесс без свежей отметки перезапускается."""
+    try:
+        path = _data_dir() / "locks" / "voice_cleaner.heartbeat"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(str(int(time.time())), encoding="utf-8")
+    except Exception:
+        pass
+
+
 def _track_key(identity: str, source: str) -> str:
     return identity + "|" + source
 
@@ -242,7 +252,7 @@ async def _join(url: str, token: str, room_name: str, member_check=None) -> None
 
     room = rtc.Room()
     rec_mod = _recordings()
-    rec = rec_mod if rec_mod.recording_enabled(_env(rec_mod.RECORD_ENV) or "1") else None
+    rec = rec_mod if rec_mod.recording_enabled() else None  # одна настройка на портал и оба рекордера (.env, иначе окружение)
     start_record, stop_record, close_records, events = _bind_recorders(room_name, rec, _data_dir())
     last_speakers: list[str] = []
 
@@ -425,6 +435,7 @@ async def _loop() -> None:
     active: set[str] = set()
     backoff = _recordings().JoinBackoff()
     while True:
+        _touch_heartbeat()
         list_jwt, _ = _tokens(key, secret)
         try:
             rooms = _list_rooms(list_jwt)

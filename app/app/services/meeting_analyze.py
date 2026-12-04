@@ -24,6 +24,7 @@ from app.app.services.meeting_recordings import (
     events_rel,
     has_speech,
     is_human_identity,
+    MANIFEST_NAME,
     room_dir,
     tracks_for_meeting,
 )
@@ -135,8 +136,46 @@ def meeting_duration_sec(tracks: list[dict]) -> float:
     return max(spans) if spans else 0.0
 
 
+_NOT_ENDED_STATE = {"can_analyze": False, "analyze_status": STATUS_NONE, "recording_problem": None, "track_count": 0, "analyze_jobs": []}
+# Дорожки завершённой встречи почти не меняются, а список встреч страница проекта запрашивает каждые 3 с: без кэша это
+# чтение манифеста и проверка файлов каждой встречи на каждый запрос (проект со 132 встречами — 132 чтения раз в 3 с).
+TRACKS_CACHE_SEC = 30.0
+_tracks_cache: dict[str, tuple[tuple, float, list[dict], list[dict]]] = {}
+
+
+def _cached_tracks(data_dir: Path, room_name: str) -> tuple[list[dict], list[dict]]:
+    """(годные дорожки голоса, все дорожки манифеста) с кэшем. Ключ — время изменения манифеста и размеры файлов дорожек:
+    рекордер дописывает файл после завершения встречи, не трогая манифест, и пустая дорожка должна сразу стать годной."""
+    import os
+    import time
+
+    try:
+        base = room_dir(data_dir, room_name)
+        stamp: tuple | None = ((base / MANIFEST_NAME).stat().st_mtime_ns,)
+        tracks_dir = base / "tracks"
+        if tracks_dir.is_dir():
+            with os.scandir(tracks_dir) as it:
+                stamp += tuple(sorted((e.name, e.stat().st_size) for e in it if e.is_file()))
+    except (OSError, ValueError):
+        stamp = None
+    key = (str(data_dir), stamp)
+    hit = _tracks_cache.get(room_name)
+    now = time.monotonic()
+    if hit and hit[0] == key and now - hit[1] < TRACKS_CACHE_SEC:
+        return hit[2], hit[3]
+    tracks = analyzable_tracks(data_dir, room_name)
+    listed = tracks_for_meeting(data_dir, room_name) if not tracks else []
+    _tracks_cache[room_name] = (key, now, tracks, listed)
+    if len(_tracks_cache) > 2000:
+        _tracks_cache.clear()
+    return tracks, listed
+
+
 def analyze_state(settings: Settings, meeting: Meeting, db: Session | None = None) -> dict:
-    tracks = analyzable_tracks(settings.data_dir, meeting.room_name)
+    if meeting.status != STATUS_ENDED:
+        # Идущая или не начатая встреча: разбора нет и быть не может — диск не читаем (раньше читали на каждый опрос).
+        return {**_NOT_ENDED_STATE, "analyze_jobs": []}
+    tracks, listed_all = _cached_tracks(settings.data_dir, meeting.room_name)
     stored = read_analyze(settings.data_dir, meeting.room_name)
     jobs = list((stored or {}).get("jobs") or [])
     if db is not None and jobs:
@@ -163,7 +202,7 @@ def analyze_state(settings: Settings, meeting: Meeting, db: Session | None = Non
     problem = None
     if meeting.status == STATUS_ENDED and not tracks:
         # дорожки были в манифесте, но файлы пустые или отсутствуют: запись потеряна (например, оборван процесс записи)
-        listed = [t for t in tracks_for_meeting(settings.data_dir, meeting.room_name) if (t.get("source") or SOURCE_MICROPHONE) == SOURCE_MICROPHONE and is_human_identity(str(t.get("identity") or ""))]
+        listed = [t for t in listed_all if (t.get("source") or SOURCE_MICROPHONE) == SOURCE_MICROPHONE and is_human_identity(str(t.get("identity") or ""))]
         if listed:
             problem = "empty_tracks"
     return {

@@ -52,3 +52,5 @@ class MeetingParticipant(Base):
     person_id: Mapped[int | None] = mapped_column(ForeignKey("people.id"), nullable=True)
     # Компания, которую гость указал при входе (Р7): после встречи по ней человек проекта получает компанию и сторону.
     company_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # Удалён из комнаты порталом (отозвали или заменили ссылку): сторож комнаты выводит его, если он вернётся по старому токену.
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

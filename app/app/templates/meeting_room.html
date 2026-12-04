@@ -118,10 +118,11 @@ document.body.classList.add('meeting-is-live');
       endBtn: document.getElementById('meeting-end'),
       endUrl: data.can_end ? ('/projects/' + projectId + '/meetings/' + meetingId + '/end') : '',
       canEnd: Boolean(data.can_end),
-      watchEndedUrl: '/projects/' + projectId + '/meetings/' + meetingId,
+      watchEndedUrl: '/projects/' + projectId + '/meetings/' + meetingId + '/state',
       meetingId: meetingId,
       leaveUrl: '/projects/' + projectId,
       identity: data.identity,
+      presenceKey: data.presence_key,
       heartbeatUrl: '/projects/' + projectId + '/meetings/' + meetingId + '/heartbeat',
       leaveApiUrl: '/projects/' + projectId + '/meetings/' + meetingId + '/leave',
       // Повторный вход после обрыва связи: тот же пользователь, то же имя участника

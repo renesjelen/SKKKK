@@ -76,6 +76,7 @@ const TEXT_LOCAL_RECORDING_PEERS = "Локальную запись ведут: 
 const DOWNLOAD_HANDOFF_MS = 1500;
 const PWA_HINT_KEY = "primaryanalitics-pwa-hint";
 const TOAST_MS = 4000;
+const STATE_POLL_MS = 5000;
 const SCREEN_TILE_PREFIX = "meeting-tile-screen-";
 const KIND_AUDIO_IN = "audioinput";
 const KIND_VIDEO_IN = "videoinput";
@@ -1054,9 +1055,12 @@ const PrimaryAnaliticsMeeting = {
     const identity = this._roomEls && this._roomEls.identity;
     if (leaveApiUrl && identity) {
       try {
-        const body = JSON.stringify({ identity });
-        if (window.PrimaryAnalitics && PrimaryAnalitics.apiJson) await PrimaryAnalitics.apiJson(leaveApiUrl, { method: "POST", body });
-        else await fetch(leaveApiUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true });
+        const body = JSON.stringify({ identity, key: (this._roomEls && this._roomEls.presenceKey) || undefined });
+        // Обычный fetch, а не общий вызов портала: истёкший вход не должен уводить на страницу входа посреди выхода
+        const headers = { "Content-Type": "application/json" };
+        const token = window.PrimaryAnalitics && PrimaryAnalitics.token ? PrimaryAnalitics.token() : null;
+        if (token && this._roomEls.authedApi) headers.Authorization = "Bearer " + token;
+        await fetch(leaveApiUrl, { method: "POST", headers, body, keepalive: true, credentials: "same-origin" });
       } catch (_) {}
     }
     if (this.room) {
@@ -1108,19 +1112,30 @@ const PrimaryAnaliticsMeeting = {
 
   _startHeartbeat(els) {
     if (this._heartbeatTimer || !els || !els.heartbeatUrl || !els.identity) return;
-    const beat = () => {
+    const beat = async () => {
       if (!this._joined) return;
-      const body = JSON.stringify({ identity: els.identity });
-      if (els.authedApi && window.PrimaryAnalitics && PrimaryAnalitics.apiJson) {
-        Promise.resolve(PrimaryAnalitics.apiJson(els.heartbeatUrl, { method: "POST", body })).catch(() => undefined);
-        return;
-      }
-      fetch(els.heartbeatUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body,
-        keepalive: true,
-      }).catch(() => undefined);
+      const body = JSON.stringify({ identity: els.identity, key: els.presenceKey || undefined });
+      const headers = { "Content-Type": "application/json" };
+      const token = els.authedApi && window.PrimaryAnalitics && PrimaryAnalitics.token ? PrimaryAnalitics.token() : null;
+      if (token) headers.Authorization = "Bearer " + token;
+      try {
+        // Обычный fetch: общий вызов портала на ответ 401 уходит на страницу входа, и звонок обрывался бы,
+        // когда вход в портал истекает. Комнате вход в портал не нужен — связь держит LiveKit.
+        const res = await fetch(els.heartbeatUrl, { method: "POST", headers, body, keepalive: true, credentials: "same-origin" });
+        if (res.status === 200 && els.authedApi) {
+          // Портал продлил вход, пока человек в созвоне: запоминаем новый токен
+          const data = await res.json().catch(() => null);
+          // Пишем только если человек всё ещё вошёл: «Выйти» в другой вкладке во время созвона не должно отменяться
+          if (data && data.access_token) {
+            try {
+              if (localStorage.getItem("primary_analitics_token")) localStorage.setItem("primary_analitics_token", data.access_token);
+            } catch (_) {}
+          }
+        } else if (res.status === 401 && els.authedApi && !this._sessionToastShown) {
+          this._sessionToastShown = true;
+          this._toast("Вход в портал истёк. Вы остаётесь в созвоне; после него войдите снова.");
+        }
+      } catch (_) {}
     };
     beat();
     this._heartbeatTimer = setInterval(beat, 20000);
@@ -1240,9 +1255,12 @@ const PrimaryAnaliticsMeeting = {
     const token = els && els.publicToken;
     const endUrl = els && (els.watchEndedUrl || (token ? "/api/meetings/public/" + encodeURIComponent(token) : null));
     if (!endUrl || this._endedTimer) return;
-    this._endedTimer = setInterval(async () => {
+    const poll = async () => {
       try {
-        const res = await fetch(endUrl);
+        const headers = {};
+        const bearer = els.authedApi && window.PrimaryAnalitics && PrimaryAnalitics.token ? PrimaryAnalitics.token() : null;
+        if (bearer) headers.Authorization = "Bearer " + bearer;
+        const res = await fetch(endUrl, { headers, credentials: "same-origin" });
         if (res.status === 404 || res.status === 410) {
           // Встречу удалили или ссылку отозвали: без этого клиент бесконечно переподключается по старому токену
           // LiveKit, комната создаётся заново, и запись возобновляется в новом каталоге (находка аудита 4.9).
@@ -1255,11 +1273,49 @@ const PrimaryAnaliticsMeeting = {
         if (data.ended || data.status === "ended") {
           this._setStatus("Встреча завершена.");
           await this.leaveRoom();
+          return;
         }
+        this._paintRecording(data.recording);
       } catch (err) {
         return;
       }
-    }, 2000);
+    };
+    // Раз в 5 с (было 2 с): о завершении комната узнаёт и от LiveKit сразу, опрос — подстраховка и признак записи.
+    this._endedTimer = setInterval(poll, STATE_POLL_MS);
+    poll();
+  },
+
+  // Признак записи рядом со статусом комнаты: true — рекордер в комнате, false — запись включена, но рекордера нет
+  // (раньше об этом узнавали только после встречи: «нет записи»). null — запись выключена или состояние неизвестно.
+  _paintRecording(state) {
+    const top = this._roomEls && this._roomEls.stageEl && this._roomEls.stageEl.querySelector(".meeting-stage-top");
+    if (!top) return;
+    let box = document.getElementById("meeting-rec");
+    if (state !== true && state !== false) {
+      this._recMissed = 0;
+      if (box) box.hidden = true;
+      return;
+    }
+    // «Не идёт» показываем после двух ответов подряд: рекордер заходит в комнату через пару секунд после первого человека
+    this._recMissed = state ? 0 : (this._recMissed || 0) + 1;
+    if (!state && this._recMissed < 2) return;
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "meeting-rec";
+      box.className = "meeting-rec";
+      box.setAttribute("role", "status");
+      top.appendChild(box);
+    }
+    box.hidden = false;
+    box.dataset.state = state ? "on" : "off";
+    box.textContent = state ? "● запись" : "запись не идёт";
+    box.title = state
+      ? "Голос участников записывается"
+      : "Запись включена, но рекордер не в комнате: сообщите администратору, разговор сейчас не сохраняется";
+    if (!state && !this._recToastShown) {
+      this._recToastShown = true;
+      this._toast("Запись не идёт: рекордер не в комнате. Сообщите администратору.");
+    }
   },
 
   inviteUrl() {
@@ -1778,6 +1834,7 @@ const PrimaryAnaliticsMeeting = {
           if (data && data.livekit && data.livekit.token) {
             cred = data.livekit;
             if (data.identity) els.identity = data.identity;
+            if (data.presence_key) els.presenceKey = data.presence_key; // гость без постоянного id получает новый ключ
           }
         }
         if (!cred || !cred.token) continue;
@@ -3212,7 +3269,9 @@ const PrimaryAnaliticsMeeting = {
   },
 
   _label(person) {
-    return person.name || person.identity || "Участник";
+    const name = person.name || person.identity || "Участник";
+    // Гость входит по ссылке под любым именем: пометка не даёт выдать себя за сотрудника портала
+    return String(person.identity || "").indexOf("guest:") === 0 ? name + " · гость" : name;
   },
 
   /** Фото из карточки для сотрудника (`member:<id>`); у гостей фото нет. */

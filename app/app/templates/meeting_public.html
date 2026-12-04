@@ -316,6 +316,7 @@ form.addEventListener('submit', async (e) => {
       toastEl: document.getElementById('meeting-toast'),
       publicToken: token,
       identity: data.identity,
+      presenceKey: data.presence_key,
       inviteUrl: window.location.href,
       // Повторный вход после обрыва связи: тот же guest_id, значит то же имя участника; встреча закончилась, значит возвращаться некуда
       refreshJoin: async () => {
@@ -329,7 +330,7 @@ form.addEventListener('submit', async (e) => {
           throw Object.assign(new Error('Встреча завершена или ссылка отозвана.'), { meetingGone: true });
         }
         if (!again.ok) throw new Error('join failed');
-        return again.json();
+        return again.json();  // в ответе новый ключ присутствия не меняется: он привязан к встрече и участнику
       },
       leaveApiUrl: '/api/meetings/public/' + encodeURIComponent(token) + '/leave',
       heartbeatUrl: '/api/meetings/public/' + encodeURIComponent(token) + '/heartbeat',

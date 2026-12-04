@@ -48,6 +48,7 @@ DOCKER_WAIT_SEC = 90
 DOWNLOAD_TIMEOUT_SEC = 120
 PROCESS_QUERY_LIMITED = 0x1000
 HEARTBEAT_STALE_SEC = 12.0
+VOICE_HEARTBEAT_STALE_SEC = 45.0  # рекордер голоса: запас больше — при загрузке моделей и входе в комнаты цикл может задержаться
 
 
 _CADDY_FILE_KEYS = (
@@ -386,15 +387,26 @@ def ensure_voice_cleaner() -> str:
         log_event(logger, "edge.voice.skip", reason="venv")
         return "skip"
     pid_path = settings.data_dir / "locks" / "voice_cleaner.pid"
+    heartbeat_path = settings.data_dir / "locks" / "voice_cleaner.heartbeat"
+    dead_pid = None
     if pid_path.is_file():
         try:
-            if _pid_running(int(pid_path.read_text(encoding="utf-8").strip())):
-                return "already"
+            pid = int(pid_path.read_text(encoding="utf-8").strip())
         except ValueError:
-            pass
+            pid = 0
+        if pid > 0 and _pid_running(pid):
+            # Процесс есть — этого мало: зависший рекордер голоса раньше никто не замечал, запись терялась молча.
+            # Отметку он обновляет каждые 2 с; старше HEARTBEAT_STALE_SEC — перезапуск (как у рекордера экрана).
+            age = _heartbeat_age(heartbeat_path)
+            if age is not None and age < VOICE_HEARTBEAT_STALE_SEC:
+                return "already"
+            dead_pid = pid
     if not _wait_port(LIVEKIT_HTTP_PORT, timeout=10.0):
         log_event(logger, "edge.voice.skip", reason="livekit-port")
         return "skip"
+    if dead_pid:
+        log_event(logger, "edge.voice.restart", pid=dead_pid, reason="stale-heartbeat")
+        _kill_pid_tree(dead_pid)
     env = dict(os.environ)
     env["CUDA_VISIBLE_DEVICES"] = "-1"
     env["MEETING_VOICE_SERVER"] = "1"
@@ -413,6 +425,7 @@ def ensure_voice_cleaner() -> str:
     )
     pid_path.parent.mkdir(parents=True, exist_ok=True)
     pid_path.write_text(str(proc.pid), encoding="utf-8")
+    heartbeat_path.write_text(str(int(time.time())), encoding="utf-8")
     time.sleep(0.6)
     if proc.poll() is not None:
         log_event(logger, "edge.voice.failed", level=logging.WARNING, code=proc.poll())

@@ -4067,6 +4067,13 @@ nodes:
     title: "Настройки: главная страница список или дашборд, подключение Jira"
     tags: [ui]
 
+  - id: svc_livekit_admin
+    kind: service
+    path: app/app/services/livekit_admin.py
+    title: "Служебные вызовы сервера LiveKit для комнаты встреч: создать комнату, список участников, удалить участника."
+    tags: [auto]
+    auto: true
+
 edges:
   - {from: router_pages, to: svc_artifact_lab, relation: ensure_lab_report}
   - {from: router_upload, to: svc_artifact_lab, relation: count_lab_runs}

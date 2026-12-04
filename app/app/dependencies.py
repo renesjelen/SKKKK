@@ -31,19 +31,24 @@ def create_access_token(
     pp: bool | None = None,
     pf: bool | None = None,
     sv: int | None = None,
+    li: int | None = None,
+    expires_at: datetime | None = None,
 ) -> str:
     """Роль сессии — выбранная при входе (Login_roles); в БД общей учётки не перезаписывается.
 
     `pv` — версия личного пароля логина на момент входа, `pp` — личный пароль / шаг N/A пройден,
     `pf` — карточка заполнена, `sv` — глобальная версия сессий (см. `_check_session_gates`).
+    `li` — момент входа по паролю (секунды): продление во время созвона его переносит, новый вход ставит заново.
     """
     from app.app.services.session_version import current as current_session_version
 
-    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.jwt_expire_minutes)
+    now = datetime.now(timezone.utc)
+    expire = expires_at or (now + timedelta(minutes=settings.jwt_expire_minutes))
     payload = {
         "sub": str(user.id),
         "role": role or user.role,
         "exp": expire,
+        "li": int(li) if li is not None else int(now.timestamp()),
         "sv": int(sv) if sv is not None else current_session_version(),
     }
     if pv is not None:
@@ -58,6 +63,38 @@ def create_access_token(
 
 def decode_token(settings: Settings, token: str) -> dict:
     return jwt.decode(token, settings.secret_key, algorithms=["HS256"])
+
+
+SESSION_RENEW_BEFORE_MIN = 60  # продлеваем вход, когда до конца сессии осталось меньше часа
+SESSION_RENEW_MAX_HOURS = 24  # дольше суток от входа по паролю не продлеваем даже в созвоне (решение владельца 2026-11-13)
+
+
+def renew_session_if_due(request: Request, settings: Settings, user: User) -> str | None:
+    """Новый токен сессии с теми же признаками (роль, версии пароля и сессий), если текущий скоро истечёт; иначе None.
+
+    Вызывается только из отметки присутствия в идущей встрече. Версии (`pv`, `sv`) переносятся как есть, поэтому смена
+    личного пароля и общий сброс сессий по-прежнему завершают вход: продление не обходит эти проверки."""
+    auth = request.headers.get("authorization") or ""
+    raw = auth[7:].strip() if auth.lower().startswith("bearer ") else request.cookies.get(SESSION_COOKIE_NAME)
+    if not raw:
+        return None
+    try:
+        claims = decode_token(settings, raw)
+    except Exception:  # noqa: BLE001
+        return None
+    now = datetime.now(timezone.utc).timestamp()
+    exp = float(claims.get("exp") or 0)
+    if (exp - now) / 60 > SESSION_RENEW_BEFORE_MIN:
+        return None
+    # Момент входа: в токенах до этой правки его нет — считаем от срока (вход = срок − длина сессии)
+    login_at = int(claims.get("li") or (exp - int(settings.jwt_expire_minutes) * 60))
+    cap = login_at + SESSION_RENEW_MAX_HOURS * 3600
+    new_exp = min(now + int(settings.jwt_expire_minutes) * 60, cap)
+    if new_exp <= exp + 60:
+        return None  # предел суток достигнут: дальше вход истечёт, человек войдёт заново после созвона
+    return create_access_token(settings, user, role=claims.get("role"), pv=claims.get("pv"), pp=claims.get("pp"),
+                               pf=claims.get("pf"), sv=claims.get("sv"), li=login_at,
+                               expires_at=datetime.fromtimestamp(new_exp, timezone.utc))
 
 
 def _cookie_secure(request: Request) -> bool:

@@ -188,6 +188,7 @@ _MIGRATIONS: list[tuple[str, str, str]] = [
     ("meeting_participants", "person_id", "INTEGER REFERENCES people(id)"),
     # ЛГ4/Р7 (PEOPLE-FLOW-PLAN): компания, которую гость указал при входе во встречу
     ("meeting_participants", "company_name", "VARCHAR(200)"),
+    ("meeting_participants", "removed_at", "DATETIME"),
     ("people", "company_unconfirmed", "BOOLEAN NOT NULL DEFAULT 0"),
     ("people", "needs_review", "BOOLEAN NOT NULL DEFAULT 0"),
     ("artifacts", "recorded_at_precision", "VARCHAR(8)"),

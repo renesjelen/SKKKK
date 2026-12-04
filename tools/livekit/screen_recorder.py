@@ -30,8 +30,10 @@ _REC_MOD = None
 
 
 def main_disabled(raw: str | None = None) -> bool:
-    value = (os.environ.get(SCREEN_RECORD_ENV, "1") if raw is None else raw).strip().lower()
-    return value in {"0", "false", "off"}
+    # Та же настройка, что читают портал и рекордер голоса (meeting_recordings.setting_raw): .env, иначе окружение.
+    if raw is None:
+        return not _recordings().screen_recording_enabled()
+    return raw.strip().lower() in {"0", "false", "off"}
 
 
 def should_keep_frame(last_t: float | None, now: float, fps: float) -> bool:

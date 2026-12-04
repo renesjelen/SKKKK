@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 
@@ -117,7 +118,7 @@ def test_guest_leave_marks_participant_left(client, manager_token):
     token, mid = created["public_token"], created["id"]
     client.post(f"/projects/{pid}/meetings/{mid}/start", headers=_auth(manager_token))
     joined = client.post(f"/api/meetings/public/{token}/join", json={"display_name": "Гость", "guest_id": "leave-1"}).json()
-    response = client.post(f"/api/meetings/public/{token}/leave", json={"identity": joined["identity"]})
+    response = client.post(f"/api/meetings/public/{token}/leave", json={"identity": joined["identity"], "key": joined["presence_key"]})
     assert response.status_code == 204
     db = SessionLocal()
     try:
@@ -151,8 +152,8 @@ def test_guest_heartbeat_restores_active_participant(client, manager_token):
     token, mid = created["public_token"], created["id"]
     client.post(f"/projects/{pid}/meetings/{mid}/start", headers=_auth(manager_token))
     guest = client.post(f"/api/meetings/public/{token}/join", json={"display_name": "Гость", "guest_id": "hb"}).json()
-    client.post(f"/api/meetings/public/{token}/leave", json={"identity": guest["identity"]})
-    response = client.post(f"/api/meetings/public/{token}/heartbeat", json={"identity": guest["identity"]})
+    client.post(f"/api/meetings/public/{token}/leave", json={"identity": guest["identity"], "key": guest["presence_key"]})
+    response = client.post(f"/api/meetings/public/{token}/heartbeat", json={"identity": guest["identity"], "key": guest["presence_key"]})
     assert response.status_code == 204
 
 
@@ -451,7 +452,7 @@ def test_meetings_templates_keep_guest_isolated():
     assert "Встреча" in guest
     assert "Выдать доступ" not in guest
     assert 'href="/projects"' not in guest
-    assert "meeting_room.js?v=a72" in guest
+    assert re.search(r"meeting_room\.js\?v=\w+", guest)
     assert "meeting_layout.js" in guest
     assert 'rel="manifest"' in guest
     assert "meeting-room" in guest
@@ -466,7 +467,7 @@ def test_meetings_templates_keep_guest_isolated():
     assert 'id="meeting-leave"' in guest
     assert 'id="meeting-fs"' in guest
     staff_room = (templates / "meeting_room.html").read_text(encoding="utf-8")
-    assert "meeting_room.js?v=a72" in staff_room
+    assert re.search(r"meeting_room\.js\?v=\w+", staff_room)
     assert "meeting_layout.js" in staff_room
     assert 'rel="manifest"' in staff_room
     assert 'id="meeting-screen-lead"' in staff_room
@@ -493,8 +494,9 @@ def test_meetings_templates_keep_guest_isolated():
     assert 'id="meeting-speaker-btn"' in staff_room
     assert 'id="meeting-speaker-menu"' in guest
     assert 'id="meeting-speaker-menu"' in staff_room
-    assert "meeting_room.js?v=a72" in guest or "meeting_room.js" in guest
-    assert "meeting_room.js?v=a72" in staff_room
+    # Гость и сотрудник грузят одну и ту же версию клиента комнаты (номер меняется при правке скрипта)
+    versions = {re.search(r"meeting_room\.js\?v=(\w+)", page).group(1) for page in (guest, staff_room)}
+    assert len(versions) == 1, versions
     assert "PRIMARY_ANALITICS_MEETING_VOICE" in guest
     assert "PRIMARY_ANALITICS_MEETING_VOICE" in staff_room
     assert "primaryanalitics-guest-" in guest
@@ -806,7 +808,7 @@ def test_project_meetings_table_has_analyze_column():
     )
     assert "<th>Проанализировать</th>" in html
     assert "meeting-analyze" in html
-    assert "MEETINGS_COLSPAN = 5" in html
+    assert "MEETINGS_COLSPAN = 7" in html  # № , когда, участники, статус, ссылка, анализ, действия
     assert "meetingAction(btn, 'analyze'" in html
     assert "MEETING_RETRY" in html
     # Регрессия: Готово+Повторить+лаб в одной ячейке ломали колонку — «Повторить» в actions.
@@ -1188,20 +1190,21 @@ def test_purge_meeting_room_cleanup_is_repeated(monkeypatch, tmp_path):
     assert not room_dir.exists()
 
 
-def test_livekit_token_ttl_is_four_hours():
+def test_livekit_token_ttl_is_short():
     from datetime import datetime, timezone
 
     from jose import jwt
 
     from app.app.config import Settings
-    from app.app.services.meetings import LIVEKIT_TOKEN_TTL_HOURS, _livekit_jwt
+    from app.app.services.meetings import LIVEKIT_TOKEN_TTL_MINUTES, _livekit_jwt
 
-    assert LIVEKIT_TOKEN_TTL_HOURS == 4
+    # Токен нужен только для подключения; старым токеном после отзыва ссылки вернуться нельзя (аудит комнаты 2026-11-12)
+    assert LIVEKIT_TOKEN_TTL_MINUTES == 30
     settings = Settings(secret_key="x" * 16, livekit_api_key="k", livekit_api_secret="s" * 32)
     token = _livekit_jwt(settings, "primaryanalitics-abc", "guest:1", "Гость", can_publish=True)
     claims = jwt.get_unverified_claims(token)
     ttl = claims["exp"] - datetime.now(timezone.utc).timestamp()
-    assert 3.9 * 3600 < ttl <= 4 * 3600 + 5
+    assert 29 * 60 < ttl <= 30 * 60 + 5
 
 
 def _fake_livekit(monkeypatch, error: str | None) -> list:
@@ -1355,9 +1358,10 @@ def test_live_meetings_only_while_someone_is_on_the_line(client, manager_token):
     assert rows[0]["people"][0] == "Гость" and len(rows[0]["people"]) == 2
     assert rows[0]["room_url"] == f"{base}/room"
     client.post(f"{base}/leave", json={"identity": staff["identity"]}, headers=h)
-    client.post(f"/api/meetings/public/{token}/leave", json={"identity": guest["identity"]})
+    gkey = {"identity": guest["identity"], "key": guest["presence_key"]}
+    client.post(f"/api/meetings/public/{token}/leave", json=gkey)
     assert live() == []  # все вышли, но «Завершить» не нажали
-    client.post(f"/api/meetings/public/{token}/heartbeat", json={"identity": guest["identity"]})
+    client.post(f"/api/meetings/public/{token}/heartbeat", json=gkey)
     assert [r["people"] for r in live()] == [["Гость"]]
     db = SessionLocal()
     try:
@@ -1385,7 +1389,7 @@ def test_live_meetings_only_while_someone_is_on_the_line(client, manager_token):
     finally:
         db.close()
     assert live() == []  # давно не на связи, хотя «вышел» не отмечено
-    client.post(f"/api/meetings/public/{token}/heartbeat", json={"identity": guest["identity"]})
+    client.post(f"/api/meetings/public/{token}/heartbeat", json=gkey)
     assert live()
     client.post(f"{base}/end", headers=h)
     assert live() == []
