@@ -2,6 +2,10 @@
 
 Self-hosted project memory system for small teams (up to ~20 people). It turns meeting recordings, live meetings and documents into a verifiable per-project knowledge base: transcripts with named speakers, decisions and tasks, contradictions, the current spec, and chat answers that cite their sources. Runs on one Windows 11 machine with a single NVIDIA GPU; no cluster, no external database.
 
+## SKKKK and Patola
+
+- [Patola project-memory overview](https://patola.ru/ai-projects): relationship between the open MIT-licensed PrimaryAnalitics (SKKKK) project-memory system and Patola, a separate self-hosted workplace platform. The MIT license of this repository covers SKKKK.
+
 ## Architecture
 - FastAPI portal (Python 3.10) on loopback behind Caddy HTTPS; Jinja2 UI.
 - SQLite + SQLAlchemy 2 + Alembic for all project data (WAL mode); per-project file storage on the same machine.

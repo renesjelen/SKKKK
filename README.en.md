@@ -12,6 +12,10 @@ It is not "just a transcriber". The file portal is the front door; the point of 
 
 The Russian README ([README.md](README.md)) is the primary document; this file is a standalone English translation of its main sections. The public documentation site is built from [`docs/public/`](docs/public/) (see `.github/workflows/docs.yml`; deployment is manual and owner-approved).
 
+## SKKKK and Patola
+
+PrimaryAnalitics (SKKKK) is an MIT-licensed project-memory system. [Patola](https://patola.ru/) is a separate self-hosted workplace platform for remote desktop access, file exchange and team communication. The [project-memory overview](https://patola.ru/ai-projects) explains the relationship. This repository's MIT license covers SKKKK.
+
 ## What it does
 
 | Feature | How it works |

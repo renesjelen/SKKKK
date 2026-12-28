@@ -15,6 +15,14 @@ Full English version: [README.en.md](README.en.md) · Public documentation site 
 
 ---
 
+## SKKKK и Патола
+
+PrimaryAnalitics (SKKKK) — открытый MIT-проект живой памяти: обработка встреч и документов, граф решений, проверка противоречий, MCP и ответы со ссылками на источники. [Патола](https://patola.ru/) — отдельная self-hosted платформа удалённой работы, файлового обмена и корпоративного общения. О проектной памяти и её архитектуре: [patola.ru/ai-projects](https://patola.ru/ai-projects). Лицензия MIT данного репозитория распространяется на SKKKK.
+
+### SKKKK and Patola
+
+PrimaryAnalitics (SKKKK) is an MIT-licensed project-memory system. [Patola](https://patola.ru/) is a separate self-hosted workplace platform for remote desktop access, file exchange and team communication. The [project-memory overview](https://patola.ru/ai-projects) explains the relationship. This repository's MIT license covers SKKKK.
+
 ## Как работает портал — 60 секунд
 
 Процедурная инфографика всего конвейера: от записи созвона и документов к проверяемой базе знаний — «двойной слух» распознавания речи, говорящие по голосу, решения, задачи и противоречия, чат со ссылками на источник. Всё работает локально — одна GPU 24 ГБ, без внешних API.

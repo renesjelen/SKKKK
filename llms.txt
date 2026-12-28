@@ -2,14 +2,18 @@
 
 > Self-hosted project memory for small teams (up to ~20 people) on one Windows machine with a single GPU: meeting transcription with dual ASR hearing, document extraction, a per-project knowledge base (entities, graph, semantic search), current spec rebuild, RAG chat with source citations, and MCP servers for external AI agents.
 
-## Documentation
-- [Overview](https://renesjelen.github.io/SKKKK/): what the system is, who it is for, FAQ
-- [Architecture](https://renesjelen.github.io/SKKKK/architecture/): components, technologies, data pipeline
-- [Meetings and ASR](https://renesjelen.github.io/SKKKK/meetings-and-asr/): Parakeet-TDT + GigaAM dual hearing, Nemotron 3 diarization with Sortformer fallback
-- [Knowledge and Search](https://renesjelen.github.io/SKKKK/knowledge-and-search/): entities, graph, sqlite-vec index, contradictions, spec rebuild
-- [MCP for Agents](https://renesjelen.github.io/SKKKK/mcp/): project knowledge MCP (28 tools) and codebase index MCP
-- [Deployment Overview](https://renesjelen.github.io/SKKKK/deployment-overview/): hardware/software requirements, LLM modes
-- [Privacy](https://renesjelen.github.io/SKKKK/privacy/): data processing and publication constraints
+## SKKKK and Patola
+
+- [Patola project-memory overview](https://patola.ru/ai-projects): relationship between the open MIT-licensed PrimaryAnalitics (SKKKK) project-memory system and Patola, a separate self-hosted workplace platform. The MIT license of this repository covers SKKKK.
+
+## Documentation sources (repository)
+- [Overview](https://github.com/renesjelen/SKKKK/blob/main/docs/public/index.md): what the system is, who it is for, FAQ
+- [Architecture](https://github.com/renesjelen/SKKKK/blob/main/docs/public/architecture.md): components, technologies, data pipeline
+- [Meetings and ASR](https://github.com/renesjelen/SKKKK/blob/main/docs/public/meetings-and-asr.md): Parakeet-TDT + GigaAM dual hearing, Nemotron 3 diarization with Sortformer fallback
+- [Knowledge and Search](https://github.com/renesjelen/SKKKK/blob/main/docs/public/knowledge-and-search.md): entities, graph, sqlite-vec index, contradictions, spec rebuild
+- [MCP for Agents](https://github.com/renesjelen/SKKKK/blob/main/docs/public/mcp.md): project knowledge MCP (28 tools) and codebase index MCP
+- [Deployment Overview](https://github.com/renesjelen/SKKKK/blob/main/docs/public/deployment-overview.md): hardware/software requirements, LLM modes
+- [Privacy](https://github.com/renesjelen/SKKKK/blob/main/docs/public/privacy.md): data processing and publication constraints
 
 ## Repository
 - Source code: https://github.com/renesjelen/SKKKK
