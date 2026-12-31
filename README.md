@@ -13,7 +13,7 @@ PrimaryAnalitics is a self-hosted project memory system for small teams (up to ~
 - **MCP for external AI agents**: a project MCP server (`primaryanalitics-project`, 28 tools over Streamable HTTP with scoped Bearer tokens) plus a separate codebase index MCP for developer agents.
 - **Two LLM modes**: fully local via LM Studio (default), or Cursor API — in the latter mode LLM steps send text to an external service, so the system is not fully offline in that mode.
 
-[Full English version](README.en.md) · [Public documentation](docs/public/index.md) · [Installation (Russian)](INSTALL.md) · [MCP tools](docs/public/mcp.md) · [Patola project-memory overview](https://patola.ru/ai-projects) · [Engineering case study (Russian)](https://patola.ru/journal/skkkk-local-project-memory)
+[Full English version](README.en.md) · [Public documentation site](https://renesjelen.github.io/SKKKK/) · [Documentation source](docs/public/index.md) · [Installation (Russian)](INSTALL.md) · [MCP tools](docs/public/mcp.md) · [Patola project-memory overview](https://patola.ru/ai-projects) · [Engineering case study (Russian)](https://patola.ru/journal/skkkk-local-project-memory)
 
 [Как сообщить об ошибке или предложить улучшение](CONTRIBUTING.md) · [Безопасность](SECURITY.md)
 

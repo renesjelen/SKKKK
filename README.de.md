@@ -4,6 +4,8 @@
 
 **Languages / Языки:** [Русский](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md)
 
+[Dokumentationswebsite (Englisch)](https://renesjelen.github.io/SKKKK/)
+
 Dies ist eine deutschsprachige Einführung. Die vollständige technische Dokumentation ist im [englischen README](README.en.md) und im [russischen Original](README.md) verfügbar.
 
 SKKKK ist ein lokal betriebenes Webportal für kleinere Teams. Besprechungen, Audio- und Videoaufnahmen, Dokumente, Tabellen, Bildschirmaufnahmen und Notizen werden in einer projektspezifischen Wissensbasis zusammengeführt. So lassen sich Entscheidungen, Aufgaben, geänderte Anforderungen und ihre Quellen auch nach mehreren Monaten nachvollziehen.

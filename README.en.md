@@ -14,7 +14,7 @@ It is not "just a transcriber". The file portal is the front door; the point of 
 
 The Russian README ([README.md](README.md)) is the primary document. This English version covers the capabilities, architecture, access, installation, and documentation.
 
-[Public documentation](docs/public/index.md) · [Installation (Russian)](INSTALL.md) · [MCP tools](docs/public/mcp.md) · [Patola project-memory overview](https://patola.ru/ai-projects) · [Engineering case study (Russian)](https://patola.ru/journal/skkkk-local-project-memory)
+[Public documentation site](https://renesjelen.github.io/SKKKK/) · [Documentation source](docs/public/index.md) · [Installation (Russian)](INSTALL.md) · [MCP tools](docs/public/mcp.md) · [Patola project-memory overview](https://patola.ru/ai-projects) · [Engineering case study (Russian)](https://patola.ru/journal/skkkk-local-project-memory)
 
 [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)
 

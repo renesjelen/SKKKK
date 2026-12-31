@@ -4,6 +4,8 @@
 
 **Languages / Языки:** [Русский](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md)
 
+[Sitio de documentación (inglés)](https://renesjelen.github.io/SKKKK/)
+
 Esta página ofrece una introducción en español. La documentación técnica completa está disponible en el [README en inglés](README.en.md) y el [original en ruso](README.md).
 
 SKKKK es un portal web local para equipos pequeños. Convierte reuniones, grabaciones de audio y vídeo, documentos, hojas de cálculo, capturas de pantalla y notas en una base de conocimiento específica de cada proyecto. Permite recuperar decisiones, tareas, requisitos modificados y sus fuentes, incluso cuando ha pasado mucho tiempo desde la conversación original.

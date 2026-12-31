@@ -4,6 +4,8 @@
 
 **Languages / Языки:** [Русский](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md)
 
+[在线技术文档（英文）](https://renesjelen.github.io/SKKKK/)
+
 本文为简体中文概览。完整的技术说明见[英文 README](README.en.md)和[俄文原版](README.md)。
 
 SKKKK 是面向小型团队的本地部署 Web 门户。它将会议、音视频录制、文档、电子表格、屏幕截图和笔记整理成独立的项目知识库，使团队能够追溯历史决策、任务、需求变更及其原始来源。即使会议结束很久以后，也可以查找当时是谁提出了某个要求、在哪里达成了共识。
