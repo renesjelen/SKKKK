@@ -7,7 +7,7 @@ description: "General deployment requirements for PrimaryAnalitics: a single Win
 
 PrimaryAnalitics deploys to **one Windows 11 machine with a single NVIDIA GPU** — no cluster, no separate database server. The reference stand uses an RTX 3090 with 24 GB VRAM and serves a team of up to ~20 people. Services run as OS services on the same box; the portal listens on loopback behind Caddy HTTPS.
 
-This page is a general overview only. It intentionally contains no private addresses, local paths or working secrets; a full step-by-step installation guide is kept in the repository's internal documentation and is not part of this public site.
+This page is a general overview only. It intentionally contains no private addresses, local paths or working secrets; the full installation guide is available in the repository as [INSTALL.md (Russian)](https://github.com/renesjelen/SKKKK/blob/main/INSTALL.md).
 
 ## Hardware requirements
 
@@ -41,6 +41,6 @@ The provider is selected at startup via configuration (`LLM_PROVIDER`). Choosing
 
 ## What a fresh clone gives you
 
-`git clone` alone does **not** start a working stand: model weights, virtual environments and secrets are not in the repository. Installation is described in the internal `INSTALL.md`; this public site covers architecture and behavior, not operational runbooks.
+`git clone` alone does **not** start a working stand: model weights, virtual environments and secrets are not in the repository. Installation is described in [INSTALL.md (Russian)](https://github.com/renesjelen/SKKKK/blob/main/INSTALL.md); this public site covers architecture and behavior, not operational runbooks.
 
 See [Architecture](architecture.md) for what each component does and [Privacy](privacy.md) for data-handling constraints per mode.

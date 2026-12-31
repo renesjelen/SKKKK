@@ -5,7 +5,7 @@ description: "What data PrimaryAnalitics processes, how the two LLM modes differ
 
 # Privacy
 
-In the reference configuration, **project data stays on your own machine**: a SQLite database plus project files on the same server that runs the portal. There is no third-party SaaS storage for project content. The one exception to watch is the LLM mode: in `cursor` mode, LLM steps send text to an external API, so "fully local" applies only to the default `lmstudio` mode.
+In the reference configuration, **project data stays on your own machine**: a SQLite database plus project files on the same server that runs the portal. There is no third-party SaaS storage for project content. The LLM mode is important: in `cursor` mode, LLM steps send text to an external API, so "fully local" applies only to the default `lmstudio` mode.
 
 This page states what is verified by design and code; it does not promise absolute privacy beyond that.
 
@@ -25,9 +25,13 @@ This page states what is verified by design and code; it does not promise absolu
 - **`lmstudio` (default):** ASR, diarization, embeddings and all LLM text work run locally. No project text leaves the machine for model inference.
 - **`cursor`:** LLM steps (entity extraction, normalization, spec rebuild, chat) send text to the Cursor API. Choose this mode only if that data flow is acceptable for your team.
 
+## Optional integrations
+
+The local-inference architecture does not make the entire installation air-gapped: connecting to Jira imports data from the configured Jira server, Telegram notifications use the configured bot, and client connections and installation may require network access. Enable only integrations acceptable under your data-handling policy. Protect access to voice profiles and recordings and obtain the necessary permissions before collecting them.
+
 ## Publication constraints for this site
 
-This public documentation site is built from an explicit allowlist of pages in `docs/public/` — nothing else from the repository's internal documentation is published. The content rules are:
+This public documentation site is built from an explicit allowlist of pages in `docs/public/` — nothing else from the repository is copied into the documentation site. The content rules are:
 
 - Text and examples are written manually from verified architecture facts; **the project database is not a source** of any text, name, company, identifier or statistic on this site.
 - Examples use fictional values only (Sample Project, Alice Example, example.org).

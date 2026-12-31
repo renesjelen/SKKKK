@@ -1,11 +1,13 @@
 ---
-title: "Screenshots"
-description: "Illustrations for the PrimaryAnalitics public site. No verified-safe screenshots are published yet; this page lists what needs to be captured on a synthetic data base."
+title: "Illustrated walkthrough"
+description: "A one-minute procedural infographic of the SKKKK knowledge pipeline, with the rules for publishing future screenshots without exposing project data."
 ---
 
-# Screenshots
+# Illustrated walkthrough
 
-**No screenshots are published on this site yet.** Live-portal screenshots may contain real users and project data, so they are not used until each image is checked against a synthetic (fictional) data base. Until then, this page holds the manual checklist of what to capture instead of substituting unverified images.
+[Watch the one-minute procedural infographic](https://github.com/user-attachments/assets/ad01b12f-6eac-4583-a50c-509680d5abf5), also linked in the [project README](https://github.com/renesjelen/SKKKK). It illustrates meeting and document processing through the knowledge pipeline; it is not a recording of a live project.
+
+**No live-portal screenshots are published on this site yet.** Such screenshots may contain real users and project data, so they must be captured against a synthetic (fictional) data set and reviewed first.
 
 ## Checklist — capture on a synthetic base only
 

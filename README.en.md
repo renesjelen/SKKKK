@@ -1,6 +1,8 @@
-# PrimaryAnalitics — living project memory
+# SKKKK (PrimaryAnalitics) — self-hosted project memory
 
-![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![Release](https://img.shields.io/github/v/release/renesjelen/SKKKK)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![GitHub tag](https://img.shields.io/github/v/tag/renesjelen/SKKKK)](https://github.com/renesjelen/SKKKK/tags)
+
+**Languages / Языки:** [Русский](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md)
 
 PrimaryAnalitics is a self-hosted web portal for teams that turns the stream of project materials — meeting recordings, live meetings, documents, tables, screenshots, notes — into a **verifiable per-project knowledge base**: transcripts with named speakers, decisions and tasks, contradictions, the current spec, and chat answers that cite their sources.
 
@@ -8,13 +10,23 @@ It is not "just a transcriber". The file portal is the front door; the point of 
 
 - Runs **entirely on your own machine**: Windows 11, one GPU with 24 GB VRAM (RTX 3090 reference), team up to ~20 people.
 - Data does not leave for third-party services (except the optional Cursor API as an LLM provider — in that mode LLM steps send text to an external service).
-- Every statement in a summary, spec or chat answer resolves to a source: file, fragment, moment of recording.
+- Summaries, specifications and chat use links to source files, fragments and recording timestamps so disputed conclusions can be checked against the original materials.
 
-The Russian README ([README.md](README.md)) is the primary document; this file is a standalone English translation of its main sections. The public documentation site is built from [`docs/public/`](docs/public/) (see `.github/workflows/docs.yml`; deployment is manual and owner-approved).
+The Russian README ([README.md](README.md)) is the primary document. This English version covers the capabilities, architecture, access, installation, and documentation.
+
+[Public documentation](docs/public/index.md) · [Installation (Russian)](INSTALL.md) · [MCP tools](docs/public/mcp.md) · [Patola project-memory overview](https://patola.ru/ai-projects) · [Engineering case study (Russian)](https://patola.ru/journal/skkkk-local-project-memory)
+
+[Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)
 
 ## SKKKK and Patola
 
 PrimaryAnalitics (SKKKK) is an MIT-licensed project-memory system. [Patola](https://patola.ru/) is a separate self-hosted workplace platform for remote desktop access, file exchange and team communication. The [project-memory overview](https://patola.ru/ai-projects) explains the relationship. This repository's MIT license covers SKKKK.
+
+## How the portal works — 60 seconds
+
+A procedural infographic explains the pipeline from recordings and documents to a traceable knowledge base, including dual ASR, named speakers, decisions, tasks, contradictions and source-linked chat. It is an illustration, not a live product screenshot. In the illustrated local LM Studio mode, the heavy models share a single 24 GB GPU; embeddings are generated on the CPU.
+
+[![How the portal works — procedural infographic](experiments/procedural-film/primary-infographic/exports/primary-infographic-poster.jpg)](https://github.com/user-attachments/assets/ad01b12f-6eac-4583-a50c-509680d5abf5)
 
 ## What it does
 
@@ -24,9 +36,9 @@ PrimaryAnalitics (SKKKK) is an MIT-licensed project-memory system. [Patola](http
 | **Meeting transcription ("dual hearing")** | Parakeet-TDT 0.6B v3 produces words and timeline (canonical text); GigaAM-v3 is an independent second hearing for cross-checking; Nemotron diarization (up to 8 speakers, Sortformer fallback); Silero VAD. The LLM re-reads only disputed segments. Protection against silence hallucinations and mixed-up tracks. |
 | **Speakers by voice** | Voice registry (WeSpeaker): the system recognizes known people and proposes names for new ones. "Soft barrier": knowledge is built immediately, names can be assigned later — everything is re-applied automatically. |
 | **Live meetings in the portal** | LiveKit video room with guest entry by token. Server-side live-audio cleaning, recording of **separate tracks** per participant and of the screen (1 fps) → per-track transcription, screen-frame description via a vision LLM. |
-| **Documents and tables** | Text extraction, OCR (Tesseract) or vision-LLM for images. Tables in any format are normalized to unified Markdown and enter the knowledge base verbatim. |
+| **Documents and tables** | Text extraction, OCR (Tesseract) or vision-LLM for images. Tables in supported formats are normalized to unified Markdown and enter the knowledge base verbatim. |
 | **Entities and knowledge graph** | The LLM extracts decisions, tasks, facts and participants; links between them form the project graph. |
-| **Contradictions** | The system finds conflicting statements and closes them by rules (newer / explicit cancellation / graph noise); humans resolve what remains disputed. |
+| **Contradictions** | The system identifies candidate conflicting statements and resolves them by rules (newer / explicit cancellation / graph noise); humans resolve what remains disputed. |
 | **Auto-review** | A local model confirms/rejects extracted requirements and conflicts (`off` / `shadow` / `live` modes); every N-th decision goes to a human for control. |
 | **Final project spec (ТЗ)** | Map → merge → reduce over ready transcripts, chunks, decisions/tasks, notes and conflicts. Versions and changelog are kept. |
 | **Project chat** | Hybrid search (vector + FTS) over chunks and entities plus the current spec; answers with source links. |
@@ -71,6 +83,53 @@ flowchart LR
 | **LLM** | Single adapter: LM Studio (local, Qwen/Gemma) **or** Cursor API — switched at startup. |
 | **Storage** | SQLite `data/app.db` (WAL, FK), vectors in sqlite-vec, project files in `data/projects/{id}/`. |
 
+## Repository structure
+
+```text
+app/app/                 FastAPI web application
+  main.py                Entry point: all | api | worker | check
+  config.py, db.py       .env configuration and SQLite connection
+  routers/               HTTP routes for auth, projects, uploads, chat,
+                         meetings, speakers, MCP, requirement review and map
+  services/              Business logic; major groups below
+  models/                SQLAlchemy project, artifact, job, knowledge,
+                         meeting, voice-profile, contract and exchange models
+  workers/               GPU worker, pipelines and background auto-review
+  mcp/                   Project MCP protocol
+  templates/, static/    Jinja2, Bootstrap and design.css
+  tests/                 Portal pytest tests
+asr/                     Speech recognition
+  lab/                   Canonical transcription pipeline (isolated runs/)
+  lab_*.py               Pipeline stages: sense, giga, reconcile, proof, voice
+  docker/                GigaAM image; Whisper/T-one for rollback only
+  summarize_call.py      Single-meeting summary
+  tests/                 ASR unit tests
+tools/
+  livekit/               Meeting audio and screen recording bots
+  caddy/                 HTTPS configuration
+  lightrag/              Documentation graph (Docker)
+  projindex_mcp.py       Code index MCP server for developer agents
+  tesseract/tessdata/    OCR language data
+scripts/                 Start/stop, environment setup, service setup, backup,
+                         project indexing, QA and quality evaluation
+docs/                    Plans, map, decisions, stages and prompts
+experiments/             Research outside the production path
+```
+
+### Main service groups (`app/app/services/`)
+
+| Group | Example modules | Responsibility |
+|---|---|---|
+| Pipelines | `pipeline_lab`, `pipeline_knowledge`, `pipeline_documents`, `pipeline_meeting` | Orchestrate artifact processing from upload to `done` |
+| Meetings | `meetings`, `meeting_recordings`, `meeting_merge`, `meeting_frames`, `meeting_checks`, `meeting_track_repair` | Rooms, tokens, track recording, assembly, screen frames, integrity checks |
+| Speakers | `speaker_profiles`, `artifact_audio`, `user_identity` | Voice registry, confirmation and transcript labels |
+| Documents | `docx_extract`, `xlsx_extract`, `pptx_extract`, `html_extract`, `image_extract`, `office_convert` | Text and table extraction |
+| Knowledge | `entities`, `chunking`, `indexing`, `chunk_fts`, `graph`, `conflict_rules`, `auto_review` | Entities, search index, graph, conflicts, review |
+| Outputs | `tz`, `chat`, `summarize_document`, `artifact_reports` | Current spec, chat, summaries and HTML reports |
+| External agent | `agent_gateway`, `agent_inbox`, `agent_verdicts`, `contract`, `project_mcp_*` | Gateway, questions, verdicts and contract |
+| Infrastructure | `llm`, `gpu_phase`, `docker_runtime`, `edge_runtime`, `single_instance`, `rate_limit`, `auth` | LLM adapter, GPU scheduling, services, security |
+| Code index | `project_index/` | Chunking, analysis and hybrid repository search |
+
 ## Roles and access
 
 Login from the allowlist file `Login_up.txt`; the password determines the role. Session — JWT in a cookie.
@@ -106,7 +165,7 @@ scripts\PrimaryAnalitics-3-Запуск-LM-Studio.bat   # or …-2-Запуск-
 
 Point your IDE at `venv\Scripts\python.exe`; launching via the bat files / `scripts\restart.ps1` is more convenient than a bare `main.py`.
 
-Tests: `.\venv\Scripts\python.exe -m pytest` (details in `docs/TESTING.md`).
+Tests: `.\venv\Scripts\python.exe -m pytest` (details in [docs/TESTING.md](docs/TESTING.md)).
 
 ## Jira — pull projects with your own key
 

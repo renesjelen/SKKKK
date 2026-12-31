@@ -187,3 +187,6 @@ unsloth_compiled_cache/
 
 # Сборка публичного сайта документации (артефакт workflow, не коммитится)
 site/
+
+# Isolated documentation build environment
+/.venv-docs/

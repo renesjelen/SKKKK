@@ -1,6 +1,6 @@
 # Public documentation site for PrimaryAnalitics (docs/public only).
 #
-# - pull_request: strict build + link/llms checks (no deploy).
+# - pull_request or relevant main push: strict build + link/llms checks (no deploy).
 # - workflow_dispatch: manual run; the deploy job requires approval of the
 #   "github-pages" environment (create it in Settings -> Environments, with
 #   required reviewers if you want a human gate). A plain push to main does
@@ -13,6 +13,16 @@ name: Public docs site
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - 'docs/public/**'
+      - 'mkdocs.yml'
+      - 'llms.txt'
+      - 'llms-full.txt'
+      - 'requirements-docs.txt'
+      - 'scripts/build_public_docs.py'
+      - '.github/workflows/docs.yml'
   workflow_dispatch: {}
 
 permissions:

@@ -1,6 +1,8 @@
-# PrimaryAnalitics — живая память проекта
+# SKKKK (PrimaryAnalitics) — живая память проекта
 
-![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![Release](https://img.shields.io/github/v/release/renesjelen/SKKKK)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![GitHub tag](https://img.shields.io/github/v/tag/renesjelen/SKKKK)](https://github.com/renesjelen/SKKKK/tags)
+
+**Languages / Языки:** [Русский](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md)
 
 ## Overview (English)
 
@@ -11,7 +13,9 @@ PrimaryAnalitics is a self-hosted project memory system for small teams (up to ~
 - **MCP for external AI agents**: a project MCP server (`primaryanalitics-project`, 28 tools over Streamable HTTP with scoped Bearer tokens) plus a separate codebase index MCP for developer agents.
 - **Two LLM modes**: fully local via LM Studio (default), or Cursor API — in the latter mode LLM steps send text to an external service, so the system is not fully offline in that mode.
 
-Full English version: [README.en.md](README.en.md) · Public documentation site source: [`docs/public/`](docs/public/) (built by `.github/workflows/docs.yml`, deployed manually after owner approval).
+[Full English version](README.en.md) · [Public documentation](docs/public/index.md) · [Installation (Russian)](INSTALL.md) · [MCP tools](docs/public/mcp.md) · [Patola project-memory overview](https://patola.ru/ai-projects) · [Engineering case study (Russian)](https://patola.ru/journal/skkkk-local-project-memory)
+
+[Как сообщить об ошибке или предложить улучшение](CONTRIBUTING.md) · [Безопасность](SECURITY.md)
 
 ---
 
@@ -25,7 +29,7 @@ PrimaryAnalitics (SKKKK) is an MIT-licensed project-memory system. [Patola](http
 
 ## Как работает портал — 60 секунд
 
-Процедурная инфографика всего конвейера: от записи созвона и документов к проверяемой базе знаний — «двойной слух» распознавания речи, говорящие по голосу, решения, задачи и противоречия, чат со ссылками на источник. Всё работает локально — одна GPU 24 ГБ, без внешних API.
+Процедурная инфографика всего конвейера: от записи созвона и документов к проверяемой базе знаний — «двойной слух» распознавания речи, говорящие по голосу, решения, задачи и противоречия, чат со ссылками на источник. В показанном режиме с LM Studio обработка моделей выполняется локально на одной GPU 24 ГБ.
 
 [![Как работает портал — процедурная инфографика](experiments/procedural-film/primary-infographic/exports/primary-infographic-poster.jpg)](https://github.com/user-attachments/assets/ad01b12f-6eac-4583-a50c-509680d5abf5)
 
@@ -34,8 +38,8 @@ PrimaryAnalitics (SKKKK) is an MIT-licensed project-memory system. [Patola](http
 Это не «расшифровщик». Файловый портал — входная дверь, а смысл системы — **не терять договорённости** и за секунды отвечать на вопрос «где и кто это сказал».
 
 - Работает **полностью на своей машине**: Windows 11, одна GPU 24 ГБ (RTX 3090), команда до ~20 человек.
-- Данные не уходят в сторонние сервисы (кроме опционального Cursor API как LLM-провайдера).
-- Каждое утверждение в выжимке, ТЗ и чате сводится к источнику: файл, фрагмент, момент записи.
+- В режиме LM Studio локальна обработка моделей и хранение; опциональные Cursor API, Jira и Telegram имеют собственные внешние потоки данных. [Подробнее о приватности](docs/public/privacy.md).
+- Выжимки, ТЗ и чат используют ссылки на источник: файл, фрагмент, момент записи. Спорные выводы можно проверять по исходным материалам.
 
 ---
 
@@ -47,7 +51,7 @@ PrimaryAnalitics (SKKKK) is an MIT-licensed project-memory system. [Patola](http
 | **Расшифровка созвонов («двойной слух»)** | Parakeet‑TDT 0.6B v3 даёт слова и таймлайн (канон), GigaAM‑v3 — второй независимый слух для сверки, диаризация Nemotron (до 8 спикеров; Sortformer — откат), Silero VAD. LLM вычитывает только спорные места. Защита от галлюцинаций на тишине и от перепутанных дорожек. |
 | **Спикеры по голосу** | Реестр голосов (WeSpeaker): система узнаёт знакомых людей, новых предлагает назвать. «Мягкий шлагбаум»: знания строятся сразу, имена можно дать позже — всё пересчитается само. |
 | **Встречи внутри портала** | Видеокомната на LiveKit с гостевым входом по токену. Серверная чистка живого звука, запись **раздельных дорожек** каждого участника и экрана (1 fps) → расшифровка по дорожкам, описание кадров экрана через vision-LLM. |
-| **Документы и таблицы** | Извлечение текста, OCR (Tesseract) или vision-LLM для картинок. Таблицы любого формата приводятся к единому Markdown и попадают в базу дословно. |
+| **Документы и таблицы** | Извлечение текста, OCR (Tesseract) или vision-LLM для картинок. Таблицы поддерживаемых форматов приводятся к единому Markdown и попадают в базу дословно. |
 | **Сущности и граф знаний** | LLM выделяет решения, задачи, факты, участников; связи между ними образуют граф проекта. |
 | **Противоречия** | Система находит конфликтующие утверждения и закрывает их правилами (новее/явная отмена/шум графа); человеку остаётся спорное. |
 | **Автопроверка** | Локальная модель подтверждает/отклоняет извлечённые требования и конфликты (режимы `off` / `shadow` / `live`), каждое N‑е решение уходит человеку на контроль. |
@@ -186,7 +190,7 @@ scripts\PrimaryAnalitics-3-Запуск-LM-Studio.bat   # или …-2-Запу�
 
 В IDE указывайте интерпретатор `venv\Scripts\python.exe`; удобнее запускать через bat / `scripts\restart.ps1`, чем «голый» `main.py`.
 
-Тесты: `.\venv\Scripts\python.exe -m pytest` (подробно — `docs/TESTING.md`).
+Тесты: `.\venv\Scripts\python.exe -m pytest` (подробно — [docs/TESTING.md](docs/TESTING.md)).
 
 ---
 

@@ -1,13 +1,15 @@
 ---
-title: "PrimaryAnalitics — self-hosted project memory"
+title: "SKKKK (PrimaryAnalitics) — self-hosted project memory"
 description: "What PrimaryAnalitics is, who it is for, and which problem it solves: dual-hearing meeting transcription, a verifiable per-project knowledge base, and MCP access for external AI agents."
 ---
 
-# PrimaryAnalitics — self-hosted project memory
+# SKKKK (PrimaryAnalitics) — self-hosted project memory
 
 PrimaryAnalitics is a self-hosted web portal that turns the stream of project materials — meeting recordings, live meetings, documents, tables, screenshots, notes — into a **verifiable per-project knowledge base**: transcripts with named speakers, decisions and tasks, contradictions, the current spec, and chat answers that cite their sources. It runs on one Windows machine with a single GPU for teams of up to ~20 people.
 
-It is not "just a transcriber". The file portal is the front door; the point of the system is **not losing agreements** and answering "where and who said this" in seconds, with every statement traceable to its source: file, fragment, moment of recording.
+It is not "just a transcriber". The file portal is the front door; the point of the system is **not losing agreements** and answering "where and who said this" in seconds, with source references to files, fragments and recording timestamps so a reader can check conclusions.
+
+[Source repository](https://github.com/renesjelen/SKKKK) · [Russian README](https://github.com/renesjelen/SKKKK/blob/main/README.md) · [English README](https://github.com/renesjelen/SKKKK/blob/main/README.en.md) · [Deutsch](https://github.com/renesjelen/SKKKK/blob/main/README.de.md) · [Español](https://github.com/renesjelen/SKKKK/blob/main/README.es.md) · [简体中文](https://github.com/renesjelen/SKKKK/blob/main/README.zh-CN.md) · [Patola project-memory overview](https://patola.ru/ai-projects) · [Engineering case study (Russian)](https://patola.ru/journal/skkkk-local-project-memory)
 
 ## Who it is for
 
@@ -26,7 +28,7 @@ It is not "just a transcriber". The file portal is the front door; the point of 
 
 ### Is PrimaryAnalitics open source?
 
-No license has been chosen yet, so the repository does not claim an open-source license. Until a LICENSE file is added by the owner, treat the code as all rights reserved.
+Yes. The [SKKKK repository](https://github.com/renesjelen/SKKKK) includes the [MIT license](https://github.com/renesjelen/SKKKK/blob/main/LICENSE) for its own code. Third-party software, dependencies and model weights have their own licenses.
 
 ### Does it run fully offline?
 

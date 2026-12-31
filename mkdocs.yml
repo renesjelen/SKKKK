@@ -6,7 +6,7 @@
 # Build:  python scripts/build_public_docs.py   (strict build + llms copies check)
 # Deploy: .github/workflows/docs.yml — manual dispatch with environment approval.
 
-site_name: PrimaryAnalitics Documentation
+site_name: SKKKK (PrimaryAnalitics) Documentation
 site_description: >-
   Public documentation for PrimaryAnalitics — a self-hosted project memory
   system with dual-hearing meeting transcription, a per-project knowledge base
@@ -43,4 +43,4 @@ nav:
   - MCP for Agents: mcp.md
   - Deployment Overview: deployment-overview.md
   - Privacy: privacy.md
-  - Screenshots: screenshots.md
+  - Illustrated walkthrough: screenshots.md

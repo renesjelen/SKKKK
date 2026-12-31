@@ -1,6 +1,12 @@
-# PrimaryAnalitics — full documentation extract
+# SKKKK (PrimaryAnalitics) — full documentation extract
 
 Self-hosted project memory system for small teams (up to ~20 people). It turns meeting recordings, live meetings and documents into a verifiable per-project knowledge base: transcripts with named speakers, decisions and tasks, contradictions, the current spec, and chat answers that cite their sources. Runs on one Windows 11 machine with a single NVIDIA GPU; no cluster, no external database.
+
+## Project identity and license
+
+- [Repository](https://github.com/renesjelen/SKKKK) · [MIT license](https://github.com/renesjelen/SKKKK/blob/main/LICENSE) (third-party components and model weights have their own terms).
+- [Russian README](https://github.com/renesjelen/SKKKK/blob/main/README.md) · [English README](https://github.com/renesjelen/SKKKK/blob/main/README.en.md) · [German overview](https://github.com/renesjelen/SKKKK/blob/main/README.de.md) · [Spanish overview](https://github.com/renesjelen/SKKKK/blob/main/README.es.md) · [Simplified Chinese overview](https://github.com/renesjelen/SKKKK/blob/main/README.zh-CN.md).
+- [Engineering case study (Russian)](https://patola.ru/journal/skkkk-local-project-memory).
 
 ## SKKKK and Patola
 
@@ -71,6 +77,7 @@ Separate search index over the repository source (code, templates, routes, table
 ## Integrations
 - Jira import by personal access token (admin/manager): projects, tasks, comments and attachments go through the same pipeline as uploads; server address configured once, tokens encrypted per user.
 - Telegram Bot API notifications for job completion.
+- These optional integrations use their own network connections; local model inference does not imply a fully air-gapped deployment.
 
 ## Deployment
-Single Windows 11 machine with one NVIDIA GPU (reference: RTX 3090, 24 GB VRAM, CUDA 12.8). Prerequisites: Python 3.10 venvs, FFmpeg, Tesseract (rus+eng), Ollama with bge-m3 on CPU, Docker Desktop for the GigaAM container, Caddy for HTTPS, LiveKit server (native install), LM Studio or a Cursor API key. Model weights and secrets are not in the repository; installation is described in the internal INSTALL.md.
+Single Windows 11 machine with one NVIDIA GPU (reference: RTX 3090, 24 GB VRAM, CUDA 12.8). Prerequisites: Python 3.10 venvs, FFmpeg, Tesseract (rus+eng), Ollama with bge-m3 on CPU, Docker Desktop for the GigaAM container, Caddy for HTTPS, LiveKit server (native install), LM Studio or a Cursor API key. Model weights and secrets are not in the repository; installation is described in [INSTALL.md (Russian)](https://github.com/renesjelen/SKKKK/blob/main/INSTALL.md).

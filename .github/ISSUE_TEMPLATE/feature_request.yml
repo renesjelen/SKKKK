@@ -1,0 +1,26 @@
+name: Feature request / Предложение
+description: Describe a concrete workflow or documentation improvement.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and workflow / Проблема и сценарий
+    validations:
+      required: true
+  - type: textarea
+    id: proposed
+    attributes:
+      label: Proposed improvement / Предложение
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and constraints / Альтернативы и ограничения
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy / Конфиденциальность
+      options:
+        - label: I removed credentials and private project data.
+          required: true

@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: If you use SKKKK in research, please cite this software repository and specify the revision used.
+title: "SKKKK (PrimaryAnalitics): self-hosted project memory"
+type: software
+authors:
+  - name: renesjelen
+repository-code: https://github.com/renesjelen/SKKKK
+url: https://patola.ru/ai-projects
+license: MIT
+keywords:
+  - project memory
+  - speech recognition
+  - speaker diarization
+  - knowledge graph
+  - retrieval augmented generation
+  - Model Context Protocol
