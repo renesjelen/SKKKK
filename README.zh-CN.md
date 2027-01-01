@@ -1,5 +1,8 @@
 # SKKKK（PrimaryAnalitics）— 自托管项目知识记忆系统
 
+> [!NOTE]
+> **工程实践文章（俄文）：** [SKKKK：本地项目记忆、会议转录与 MCP](https://patola.ru/journal/skkkk-local-project-memory)。架构、RTX 3090 上的 ASR、混合 RAG 和部署经验。
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![GitHub tag](https://img.shields.io/github/v/tag/renesjelen/SKKKK)](https://github.com/renesjelen/SKKKK/tags)
 
 **Languages / Языки:** [Русский](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md)

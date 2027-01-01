@@ -1,5 +1,8 @@
 # SKKKK (PrimaryAnalitics) — self-hosted project knowledge base and team memory
 
+> [!NOTE]
+> **Engineering case study (Russian):** [SKKKK: local project memory, meeting transcription and MCP](https://patola.ru/journal/skkkk-local-project-memory). Architecture, ASR on RTX 3090, hybrid RAG and deployment experience.
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![GitHub tag](https://img.shields.io/github/v/tag/renesjelen/SKKKK)](https://github.com/renesjelen/SKKKK/tags)
 
 **Languages / Языки:** [Русский](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md)

@@ -1,5 +1,8 @@
 # SKKKK (PrimaryAnalitics) — локальная база знаний и живая память проекта
 
+> [!NOTE]
+> **Инженерный разбор:** [SKKKK: локальная память проекта, распознавание встреч и MCP](https://patola.ru/journal/skkkk-local-project-memory). Архитектура, ASR на RTX 3090, гибридный RAG и опыт внедрения.
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![GitHub tag](https://img.shields.io/github/v/tag/renesjelen/SKKKK)](https://github.com/renesjelen/SKKKK/tags)
 
 **Languages / Языки:** [Русский](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md)
