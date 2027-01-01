@@ -4,7 +4,7 @@
 
 **Languages / Языки:** [Русский](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md)
 
-[Dokumentationswebsite (Englisch)](https://renesjelen.github.io/SKKKK/)
+[Dokumentationswebsite (Englisch)](https://renesjelen.github.io/SKKKK/) · [Windows-Schnellstart (Englisch)](README.en.md#getting-started) · [FAQ (Englisch)](README.en.md#frequently-asked-questions)
 
 Dies ist eine deutschsprachige Einführung. Die vollständige technische Dokumentation ist im [englischen README](README.en.md) und im [russischen Original](README.md) verfügbar.
 

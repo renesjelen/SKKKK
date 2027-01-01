@@ -2,6 +2,23 @@
 
 > Self-hosted project memory for small teams (up to ~20 people) on one Windows machine with a single GPU: meeting transcription with dual ASR hearing, document extraction, a per-project knowledge base (entities, graph, semantic search), current spec rebuild, RAG chat with source citations, and MCP servers for external AI agents.
 
+Base URL for repository-relative paths: https://raw.githubusercontent.com/renesjelen/SKKKK/main/
+
+This file is a curated documentation index, following the [llms.txt proposal](https://llmstxt.org/), not a crawler directive or guarantee of indexing. It does not expose a working project's knowledge base. The same source file is copied by the documentation build to the Pages site; absolute raw URLs below intentionally work from both locations. Link labels are repository-relative paths.
+
+## Start here (repository-relative documentation paths)
+
+- [README.md](https://raw.githubusercontent.com/renesjelen/SKKKK/main/README.md): Russian product overview, capabilities, map, quickstart and FAQ.
+- [README.en.md](https://raw.githubusercontent.com/renesjelen/SKKKK/main/README.en.md): English product overview, capabilities, map, quickstart and FAQ.
+- [docs/public/architecture.md](https://raw.githubusercontent.com/renesjelen/SKKKK/main/docs/public/architecture.md): Single-server architecture and data flow.
+- [docs/public/meetings-and-asr.md](https://raw.githubusercontent.com/renesjelen/SKKKK/main/docs/public/meetings-and-asr.md): Dual ASR and diarization.
+- [docs/public/knowledge-and-search.md](https://raw.githubusercontent.com/renesjelen/SKKKK/main/docs/public/knowledge-and-search.md): Hybrid retrieval, SQLite, graph, contradictions and specifications.
+- [docs/public/mcp.md](https://raw.githubusercontent.com/renesjelen/SKKKK/main/docs/public/mcp.md): Project MCP methods and scopes.
+- [docs/public/deployment-overview.md](https://raw.githubusercontent.com/renesjelen/SKKKK/main/docs/public/deployment-overview.md): Reference hardware and prerequisites.
+- [docs/public/privacy.md](https://raw.githubusercontent.com/renesjelen/SKKKK/main/docs/public/privacy.md): Local inference and optional external data flows.
+- [INSTALL.md](https://raw.githubusercontent.com/renesjelen/SKKKK/main/INSTALL.md): Detailed installation guide (Russian); setup is required before running.
+- [docs/TESTING.md](https://raw.githubusercontent.com/renesjelen/SKKKK/main/docs/TESTING.md): Testing instructions; no claim that every deployment is verified.
+
 ## Project identity and license
 
 - [Repository](https://github.com/renesjelen/SKKKK) · [MIT license](https://github.com/renesjelen/SKKKK/blob/main/LICENSE) (third-party components and model weights have their own terms).

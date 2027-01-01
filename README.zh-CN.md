@@ -4,7 +4,7 @@
 
 **Languages / Языки:** [Русский](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md)
 
-[在线技术文档（英文）](https://renesjelen.github.io/SKKKK/)
+[在线技术文档（英文）](https://renesjelen.github.io/SKKKK/) · [Windows 快速入门（英文）](README.en.md#getting-started) · [常见问题（英文）](README.en.md#frequently-asked-questions)
 
 本文为简体中文概览。完整的技术说明见[英文 README](README.en.md)和[俄文原版](README.md)。
 

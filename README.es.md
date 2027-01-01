@@ -4,7 +4,7 @@
 
 **Languages / Языки:** [Русский](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md)
 
-[Sitio de documentación (inglés)](https://renesjelen.github.io/SKKKK/)
+[Sitio de documentación (inglés)](https://renesjelen.github.io/SKKKK/) · [Inicio rápido en Windows (inglés)](README.en.md#getting-started) · [Preguntas frecuentes (inglés)](README.en.md#frequently-asked-questions)
 
 Esta página ofrece una introducción en español. La documentación técnica completa está disponible en el [README en inglés](README.en.md) y el [original en ruso](README.md).
 

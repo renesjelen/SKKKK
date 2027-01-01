@@ -1,21 +1,25 @@
-# SKKKK (PrimaryAnalitics) — живая память проекта
+# SKKKK (PrimaryAnalitics) — локальная база знаний и живая память проекта
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![GitHub tag](https://img.shields.io/github/v/tag/renesjelen/SKKKK)](https://github.com/renesjelen/SKKKK/tags)
 
 **Languages / Языки:** [Русский](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md)
 
+SKKKK (PrimaryAnalitics) — self-hosted веб-портал для локальной корпоративной базы знаний небольшой команды. Он объединяет локальное распознавание встреч (ASR), диаризацию спикеров, обработку документов, гибридный RAG-поиск и граф решений. По каждому проекту можно искать договорённости, требования и задачи, получать ответы со ссылками на исходные материалы и подключать ИИ-агентов по MCP. В режиме LM Studio хранение проектных данных и инференс моделей выполняются на своём сервере.
+
+[Установка на Windows](#запуск) · [Распознавание и база знаний](#что-умеет) · [Как устроен RAG](#как-течёт-информация) · [MCP для ИИ-агентов](#подключение-ии-агентов-по-mcp) · [Частые вопросы](#частые-вопросы)
+
 ## Overview (English)
 
-PrimaryAnalitics is a self-hosted project memory system for small teams (up to ~20 people). It runs on one Windows machine with a single GPU and turns meeting recordings, live meetings and documents into a verifiable per-project knowledge base: transcripts with named speakers, decisions and tasks, contradictions, the current spec, and chat answers that cite their sources.
+SKKKK is a self-hosted project knowledge base with local meeting transcription, speaker diarization, hybrid RAG, a knowledge graph and MCP. It organizes recordings and documents into project-scoped memory: transcripts, decisions, tasks, contradictions, current specifications and source-linked chat. The reference setup is one Windows 11 machine with one NVIDIA RTX 3090 (24 GB VRAM), intended for small teams of about 20 people.
 
 - **Dual ASR hearing**: Parakeet-TDT 0.6B v3 produces the canonical text and timeline; GigaAM-v3 runs as an independent second pass for cross-checking disputed segments. Diarization: Nemotron 3 (up to 8 speakers) with a Sortformer fallback.
 - **Knowledge base per project**: LLM-extracted entities, a link graph in SQLite, semantic search (bge-m3 via Ollama on CPU + sqlite-vec), contradiction detection, and automatic rebuild of the current spec with version history.
 - **MCP for external AI agents**: a project MCP server (`primaryanalitics-project`, 28 tools over Streamable HTTP with scoped Bearer tokens) plus a separate codebase index MCP for developer agents.
-- **Two LLM modes**: fully local via LM Studio (default), or Cursor API — in the latter mode LLM steps send text to an external service, so the system is not fully offline in that mode.
+- **Two LLM modes**: local inference via LM Studio (default), or Cursor API — in the latter mode LLM steps send text to an external service. Optional integrations have their own network connections.
 
 [Full English version](README.en.md) · [Public documentation site](https://renesjelen.github.io/SKKKK/) · [Documentation source](docs/public/index.md) · [Installation (Russian)](INSTALL.md) · [MCP tools](docs/public/mcp.md) · [Patola project-memory overview](https://patola.ru/ai-projects) · [Engineering case study (Russian)](https://patola.ru/journal/skkkk-local-project-memory)
 
-[Как сообщить об ошибке или предложить улучшение](CONTRIBUTING.md) · [Безопасность](SECURITY.md)
+[Как сообщить об ошибке или предложить улучшение](CONTRIBUTING.md) · [Безопасность](SECURITY.md) · [Краткая карта для ИИ-агентов (`llms.txt`)](llms.txt)
 
 ---
 
@@ -27,23 +31,36 @@ PrimaryAnalitics (SKKKK) — открытый MIT-проект живой пам
 
 PrimaryAnalitics (SKKKK) is an MIT-licensed project-memory system. [Patola](https://patola.ru/) is a separate self-hosted workplace platform for remote desktop access, file exchange and team communication. The [project-memory overview](https://patola.ru/ai-projects) explains the relationship. This repository's MIT license covers SKKKK.
 
+## Где полезна локальная база знаний проекта
+
+| Задача | Как можно использовать SKKKK |
+|---|---|
+| Восстановить решение после встречи | Найти фрагмент расшифровки, время и подтверждённое имя говорящего; вернуться к записи для сверки. |
+| Выяснить, почему изменилось требование | Просмотреть связанные решения, версии актуального ТЗ и конфликтующие утверждения, вынесенные на ручную проверку. |
+| Ответить на вопрос по документам | Искать внутри конкретного проекта по тексту и смыслу, открыть источники и проверить ответ. |
+| Подключить ИИ-агента к проектной памяти | Выдать MCP-ключ с необходимыми правами вместо доступа к общей базе данных. |
+
+У проекта есть история разработки и внедрения, описанная в [инженерной статье](https://patola.ru/journal/skkkk-local-project-memory). Публичный репозиторий содержит исходный код и инструкции для самостоятельного развёртывания; это не готовая сборка со всеми моделями, не сертифицированное корпоративное решение и не обещание SLA.
+
 ## Как работает портал — 60 секунд
 
-Процедурная инфографика всего конвейера: от записи созвона и документов к проверяемой базе знаний — «двойной слух» распознавания речи, говорящие по голосу, решения, задачи и противоречия, чат со ссылками на источник. В показанном режиме с LM Studio обработка моделей выполняется локально на одной GPU 24 ГБ.
+Процедурная инфографика всего конвейера: от записи созвона и документов к проверяемой базе знаний — «двойной слух» распознавания речи, говорящие по голосу, решения, задачи и противоречия, чат со ссылками на источник. В показанном режиме с LM Studio тяжёлые модели разделяют одну GPU 24 ГБ, эмбеддинги рассчитываются на CPU.
 
 [![Как работает портал — процедурная инфографика](experiments/procedural-film/primary-infographic/exports/primary-infographic-poster.jpg)](https://github.com/user-attachments/assets/ad01b12f-6eac-4583-a50c-509680d5abf5)
 
 **PrimaryAnalitics** (внутреннее имя портала — *Primary Analytics*) — локальный веб-портал для команды, который превращает поток проектных материалов — записи созвонов, живые встречи, документы, таблицы, скриншоты, заметки — в **проверяемую базу знаний проекта**: стенограммы с подписанными спикерами, решения и задачи, противоречия, актуальное ТЗ и чат со ссылками на источники.
 
-Это не «расшифровщик». Файловый портал — входная дверь, а смысл системы — **не терять договорённости** и за секунды отвечать на вопрос «где и кто это сказал».
+Расшифровка здесь служит входом в проектную память: смысл системы — восстановить договорённость и показать её источник, даже когда изменилась актуальная формулировка задачи.
 
-- Работает **полностью на своей машине**: Windows 11, одна GPU 24 ГБ (RTX 3090), команда до ~20 человек.
+- Эталонное окружение: Windows 11, одна NVIDIA RTX 3090 (24 ГБ VRAM), небольшая команда около 20 человек. Это ориентир конфигурации, а не измеренный предел нагрузки.
 - В режиме LM Studio локальна обработка моделей и хранение; опциональные Cursor API, Jira и Telegram имеют собственные внешние потоки данных. [Подробнее о приватности](docs/public/privacy.md).
 - Выжимки, ТЗ и чат используют ссылки на источник: файл, фрагмент, момент записи. Спорные выводы можно проверять по исходным материалам.
 
 ---
 
-## Что умеет
+<a name="что-умеет"></a>
+
+## Возможности локальной базы знаний: распознавание встреч, документы и RAG
 
 | Функция | Как это работает |
 |---|---|
@@ -64,7 +81,11 @@ PrimaryAnalitics (SKKKK) is an MIT-licensed project-memory system. [Patola](http
 
 ---
 
-## Как течёт информация
+<a name="как-течёт-информация"></a>
+
+## Как устроен гибридный RAG и граф знаний в SQLite
+
+Для семантического поиска `bge-m3` через Ollama на CPU формирует векторы, `sqlite-vec` хранит их в SQLite, а FTS дополняет их поиском по словам. Результаты извлекаются в пределах выбранного проекта вместе с доступным ТЗ и сущностями. Ответ чата ссылается на найденный материал; ссылки позволяют проверить вывод, но не гарантируют безошибочность LLM. [Подробности поиска и графа](docs/public/knowledge-and-search.md).
 
 ```mermaid
 flowchart LR
@@ -105,6 +126,26 @@ flowchart LR
 ---
 
 ## Структура репозитория
+
+### Карта проекта: куда и когда смотреть
+
+| Задача | Путь | Когда смотреть |
+|---|---|---|
+| Развёртывание | [INSTALL.md](INSTALL.md), [docs/public/deployment-overview.md](docs/public/deployment-overview.md) | Перед первой установкой, сменой оборудования или провайдера модели |
+| Архитектура | [docs/public/architecture.md](docs/public/architecture.md), [app/app/](app/app/) | Для понимания конвейера и серверных компонентов |
+| Транскрипция | [asr/](asr/), [docs/public/meetings-and-asr.md](docs/public/meetings-and-asr.md) | При исследовании звука, таймлайна и назначения спикеров |
+| Поиск и проектные знания | [app/app/services/](app/app/services/), [docs/public/knowledge-and-search.md](docs/public/knowledge-and-search.md) | При изменениях поиска, сущностей, графа, конфликтов и ТЗ |
+| Интеграция ИИ-агентов | [app/app/mcp/](app/app/mcp/), [docs/public/mcp.md](docs/public/mcp.md) | Перед вызовами MCP, выбором полномочий или правкой контракта |
+| Проверки и решения | [docs/TESTING.md](docs/TESTING.md), [docs/DECISIONS.md](docs/DECISIONS.md), [AGENTS.md](AGENTS.md) | Перед изменением поведения или завершением задачи |
+
+### Архитектурные решения и ограничения
+
+- Один сервер и один GPU-воркер упрощают управление VRAM; это не подтверждение масштабирования на большие команды.
+- Проектный поиск ограничен выбранным проектом; разграничение доступа проверяется сервером, но само описание архитектуры не заменяет независимую проверку безопасности.
+- Локальная LLM и облачный Cursor API — различные потоки данных. Учитывайте выбранный режим и внешние интеграции ([Privacy](docs/public/privacy.md)).
+- Parakeet формирует канонический текст, GigaAM сверяет спорные участки. Спикеры, извлечённые требования и вердикты могут требовать подтверждения человека.
+- Решения по архитектуре фиксируются в [docs/DECISIONS.md](docs/DECISIONS.md); не меняйте их молча. Карта [docs/PROJECT-MAP.md](docs/PROJECT-MAP.md) предназначена для навигации по коду, а не для представления рабочих данных проекта.
+
 
 ```
 app/app/                 Веб-приложение (FastAPI)
@@ -153,6 +194,12 @@ experiments/             Исследования (диаризация, TTS, п
 
 ---
 
+## Подключение ИИ-агентов по MCP
+
+Проектный MCP `primaryanalitics-project` предоставляет 28 инструментов по Streamable HTTP с Bearer-токенами и отдельными правами. Для чтения проекта в клиенте можно начать с `get_guide`, затем вызвать `project_overview`, `search_project` и `get_artifact_content`, чтобы проверить найденный материал. Это пример последовательности вызовов, а не готовый результат конкретного поиска. Доступ к отправке вопросов, вердиктов и работе с файлами выдаётся отдельно; вердикт агента не становится автоматически подтверждённым требованием.
+
+Отдельный сервер `primaryanalitics-index` предназначен для навигации по репозиторию самого приложения. Это другой индекс, не доступ к базе знаний сотрудников. [Описание MCP, токены и список инструментов](docs/public/mcp.md).
+
 ## Роли и доступ
 
 Вход по логину из белого списка `Login_up.txt`; пароль определяет роль. Сессия — JWT в cookie.
@@ -167,26 +214,43 @@ experiments/             Исследования (диаризация, TTS, п
 
 ---
 
-## Запуск
+<a name="запуск"></a>
 
-Требуется: Python 3.10, Docker Desktop, FFmpeg, Ollama (`bge-m3`), LM Studio или ключ Cursor API, NVIDIA GPU с CUDA 12.8.
+## Как развернуть локальный портал RAG на Windows
 
-**`git clone` сам по себе стенд не поднимает** — в репозитории нет весов моделей, `venv` и секретов. Полная установка: [INSTALL.md](INSTALL.md).
+Эталон: Windows 11, Python 3.10, NVIDIA GPU с CUDA 12.8 (RTX 3090, 24 ГБ VRAM), Docker Desktop, FFmpeg, Tesseract, Ollama (`bge-m3`) и LM Studio. Режим Cursor API можно выбрать отдельно. [Требования к развёртыванию](docs/public/deployment-overview.md).
 
-Перед порталом при локальной LLM нужен **сервер LM Studio** (`run_server.ps1` или автозапуск `scripts\install_lmstudio_autostart.ps1`). Сам `main` сервер не стартует (только проверяет `:1234` и потом грузит модель). Ollama и Docker желательны заранее; контейнер GigaAM портал может поднять при обработке аудио.
+**`git clone` не содержит готового стенда.** Модели, виртуальные окружения и рабочие секреты нужно получить и настроить самостоятельно. Прежде чем запускать установку, изучите [INSTALL.md](INSTALL.md): она может устанавливать системные компоненты и изменять окружение. Ниже порядок для новой, выделенной Windows-машины, где нет другого экземпляра портала.
 
 ```powershell
-INSTALL.bat                                   # первичная установка (см. INSTALL.md)
-# после переноса папки / битого venv:
-# powershell -ExecutionPolicy Bypass -File scripts\setup_env.ps1 -Force
-copy .env.example .env                        # настройки и секреты
-copy Login_up.example.txt Login_up.txt        # допущенные логины
-.\run_server.ps1 -SkipLoad                    # только если LLM_PROVIDER=lmstudio
-scripts\PrimaryAnalitics-3-Запуск-LM-Studio.bat   # или …-2-Запуск-Cursor.bat
-# либо:
-.\venv\Scripts\python.exe -m app.app.main check   # проверить стенд без запуска
-.\venv\Scripts\python.exe -m app.app.main         # портал + воркер + edge
+git clone https://github.com/renesjelen/SKKKK.git
+cd SKKKK
+.\INSTALL.bat
+# Создаём файлы примеров только при их отсутствии
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+if (-not (Test-Path Login_up.txt)) { Copy-Item Login_up.example.txt Login_up.txt }
 ```
+
+После установки выполните ручные шаги из INSTALL.md: загрузите совместимые модели, заполните свои настройки `.env` и список доступа, запустите Ollama и Docker Desktop. Для локального режима укажите `LLM_PROVIDER=lmstudio` и установите сервер LM Studio с CLI `lms`. Только после этого выполните проверку:
+
+```powershell
+.\run_server.ps1 -SkipLoad
+.\venv\Scripts\python.exe -m app.app.main check
+# После успешной проверки и готовности стенда: портал + воркер + edge
+.\venv\Scripts\python.exe -m app.app.main
+```
+
+При стандартном локальном запуске API доступен на `127.0.0.1:1777`. Настройка внешнего HTTPS и сетевого доступа описана отдельно в [эксплуатационной документации](docs/OPERATIONS.md). Не открывайте новый экземпляр в интернет без настройки доступа. Штатные bat-скрипты рассчитаны на остановку предыдущего экземпляра приложения; не применяйте их на машине с чужими активными запусками.
+
+### Первый сценарий: загрузить документ и найти источник
+
+На выделенном тестовом стенде войдите с учётной записью, которой разрешено создавать проекты. Создайте вымышленный проект, например «Учебный проект». Для первого прогона можно сохранить поддерживаемый HTML-документ со строкой «Решение: утвердить макет на следующей встрече»; никаких настоящих документов не требуется.
+
+1. Загрузите этот HTML в созданный проект и дождитесь завершения обработки материала (`done`).
+2. Откройте чат проекта и спросите: «Какое решение записано в документе?»
+3. Проверьте, что извлечённый ответ можно сопоставить с исходным документом. Если не найден источник или материал не дошёл до `done`, проверьте состояние очереди и настройки модели, а не принимайте текстовый ответ за доказательство.
+
+Это проверяемый ожидаемый путь для самостоятельного прогона, не опубликованный результат конкретного теста. [Инструкция для менеджера](docs/HOWTO-MANAGER.md).
 
 В IDE указывайте интерпретатор `venv\Scripts\python.exe`; удобнее запускать через bat / `scripts\restart.ps1`, чем «голый» `main.py`.
 
@@ -205,6 +269,32 @@ scripts\PrimaryAnalitics-3-Запуск-LM-Studio.bat   # или …-2-Запу�
 Права: подключать и грузить — **admin** и **manager**; привязывать Jira к уже существующему проекту портала — только **admin**. Опциональная проверка без портала: `venv\Scripts\python.exe scripts\jira_pull.py` (пользуется общей учёткой из `.env`: `JIRA_API_TOKEN`, для облака плюс `JIRA_EMAIL`). Подробности и история — [docs/JIRA-INTEGRATION-WORK-REPORT.md](docs/JIRA-INTEGRATION-WORK-REPORT.md).
 
 ---
+
+## Частые вопросы
+
+### Можно ли использовать SKKKK как приватный RAG без облачной LLM?
+
+В режиме `lmstudio` ASR, диаризация, эмбеддинги, локальная LLM и проектное хранилище работают на своём сервере. Доступ к внешним источникам при установке и опциональным интеграциям зависит от конфигурации. Cursor API получает текст на LLM-этапах, Jira и Telegram используют свои внешние соединения. Самостоятельное развёртывание не равнозначно изолированной сети. [Приватность и потоки данных](docs/public/privacy.md).
+
+### Как распознаются голоса и русская речь на встречах?
+
+Parakeet-TDT 0.6B v3 создаёт основной текст и таймлайн, GigaAM-v3 независимо сверяет спорные участки. Nemotron 3 формирует диаризацию до восьми спикеров (Sortformer — резерв), WeSpeaker помогает сопоставить известные голоса. Имена подтверждаются человеком; модель может ошибаться. [Локальный ASR и диаризация](docs/public/meetings-and-asr.md).
+
+### Чем гибридный RAG отличается от обычного поиска по файлам?
+
+Поиск сочетает семантические векторы `bge-m3`, полнотекстовый FTS-индекс и связанные сущности в пределах выбранного проекта. В ответ могут попасть фрагменты документа, запись решения и актуальное ТЗ. Источники помогают сверять выводы с оригиналом; спорные требования остаются предметом проверки. [Поиск и граф знаний](docs/public/knowledge-and-search.md).
+
+### Какая видеокарта и ОС нужны?
+
+Эталон — Windows 11 и RTX 3090 с 24 ГБ VRAM. Тяжёлые задачи ASR и LLM обрабатываются одним GPU-воркером, эмбеддинги — на CPU. Пропускная способность, максимальное число пользователей и Linux/macOS отдельной квалификацией не подтверждены. [Требования](docs/public/deployment-overview.md).
+
+### Можно ли подключить своего ИИ-агента через MCP?
+
+Да. Проектный MCP принимает ограниченный по правам ключ и даёт доступ к инструментам чтения или разрешённым операциям обмена. Режим чтения не позволяет отправлять вердикты; присланное агентом считается данными, требующими проверки. [MCP для проекта](docs/public/mcp.md).
+
+### Что именно доступно для установки с GitHub?
+
+Исходный код SKKKK под MIT и инструкции; модели, данные рабочих проектов, ключи и установленные системные компоненты в репозиторий не входят. Для конкретного внедрения необходим свой стенд и тестирование. [Установка](INSTALL.md), [лицензия](LICENSE).
 
 ## Документация
 
@@ -229,4 +319,4 @@ scripts\PrimaryAnalitics-3-Запуск-LM-Studio.bat   # или …-2-Запу�
 
 ## Лицензия
 
-Открытая лицензия [MIT](LICENSE).
+Собственный код SKKKK распространяется по [MIT](LICENSE). У сторонних компонентов и весов моделей действуют их собственные условия лицензирования.

@@ -1,26 +1,38 @@
-# SKKKK (PrimaryAnalitics) — self-hosted project memory
+# SKKKK (PrimaryAnalitics) — self-hosted project knowledge base and team memory
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![GitHub tag](https://img.shields.io/github/v/tag/renesjelen/SKKKK)](https://github.com/renesjelen/SKKKK/tags)
 
 **Languages / Языки:** [Русский](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [简体中文](README.zh-CN.md)
 
-PrimaryAnalitics is a self-hosted web portal for teams that turns the stream of project materials — meeting recordings, live meetings, documents, tables, screenshots, notes — into a **verifiable per-project knowledge base**: transcripts with named speakers, decisions and tasks, contradictions, the current spec, and chat answers that cite their sources.
+SKKKK (PrimaryAnalitics) is a self-hosted project knowledge base for small internal teams. It combines private, project-scoped RAG, local meeting transcription and access for external AI agents. It turns recordings, live meetings and documents into speaker-labelled transcripts, decisions, tasks, contradictions, versioned specifications and chat answers with links to source material. Project storage and model inference stay on the owner’s machine in LM Studio mode.
 
-It is not "just a transcriber". The file portal is the front door; the point of the system is **not losing agreements** and answering "where and who said this" in seconds.
+- **Meeting transcription and speaker diarization:** Parakeet-TDT + GigaAM cross-checks, Nemotron 3 diarization and WeSpeaker voice profiles.
+- **Hybrid RAG:** bge-m3 semantic embeddings, sqlite-vec, SQLite FTS and a project knowledge graph.
+- **Model Context Protocol (MCP):** scoped access to project knowledge through 28 tools, plus a separate developer code index.
+- **Reference deployment:** Windows 11, one NVIDIA RTX 3090 (24 GB VRAM), designed for a small team of about 20 people. This is a reference setup, not a measured capacity limit.
 
-- Runs **entirely on your own machine**: Windows 11, one GPU with 24 GB VRAM (RTX 3090 reference), team up to ~20 people.
-- Data does not leave for third-party services (except the optional Cursor API as an LLM provider — in that mode LLM steps send text to an external service).
-- Summaries, specifications and chat use links to source files, fragments and recording timestamps so disputed conclusions can be checked against the original materials.
+[Windows quickstart](#getting-started) · [Capabilities](#what-it-does) · [Hybrid RAG](#how-information-flows) · [MCP quick example](#connecting-external-ai-agents-over-mcp) · [FAQ](#frequently-asked-questions)
 
 The Russian README ([README.md](README.md)) is the primary document. This English version covers the capabilities, architecture, access, installation, and documentation.
 
 [Public documentation site](https://renesjelen.github.io/SKKKK/) · [Documentation source](docs/public/index.md) · [Installation (Russian)](INSTALL.md) · [MCP tools](docs/public/mcp.md) · [Patola project-memory overview](https://patola.ru/ai-projects) · [Engineering case study (Russian)](https://patola.ru/journal/skkkk-local-project-memory)
 
-[Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)
+[Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [LLM-oriented documentation index (`llms.txt`)](llms.txt)
 
 ## SKKKK and Patola
 
 PrimaryAnalitics (SKKKK) is an MIT-licensed project-memory system. [Patola](https://patola.ru/) is a separate self-hosted workplace platform for remote desktop access, file exchange and team communication. The [project-memory overview](https://patola.ru/ai-projects) explains the relationship. This repository's MIT license covers SKKKK.
+
+## When to use a self-hosted project knowledge base
+
+| Scenario | How SKKKK can help |
+|---|---|
+| Recover a meeting decision | Find a transcript fragment, its timestamp and a confirmed speaker name; open the source recording for verification. |
+| Explain a changed requirement | Review decisions, versions of the current specification and contradictory statements queued for human review. |
+| Ask a question across project documents | Use lexical and semantic search within the selected project, then inspect the linked source material. |
+| Connect an AI agent to project memory | Issue a scoped MCP token instead of unrestricted database access. |
+
+The project has an engineering and deployment history described in the [case study (Russian)](https://patola.ru/journal/skkkk-local-project-memory). This public repository is a source distribution with deployment instructions; it is not a ready-made installation with model weights, an independently certified enterprise service or an SLA commitment.
 
 ## How the portal works — 60 seconds
 
@@ -28,7 +40,9 @@ A procedural infographic explains the pipeline from recordings and documents to 
 
 [![How the portal works — procedural infographic](experiments/procedural-film/primary-infographic/exports/primary-infographic-poster.jpg)](https://github.com/user-attachments/assets/ad01b12f-6eac-4583-a50c-509680d5abf5)
 
-## What it does
+<a name="what-it-does"></a>
+
+## Local meeting transcription, document processing and RAG capabilities
 
 | Feature | How it works |
 |---|---|
@@ -47,7 +61,11 @@ A procedural infographic explains the pipeline from recordings and documents to 
 | **MCP for external agents** | Project MCP server by key (Streamable HTTP): an external AI agent reads the project contract, asks questions, submits verdicts. Everything submitted is data; gateway decisions are deterministic; the final word belongs to a human. |
 | **Code index for AI** | A separate search index over the repository itself (code, templates, routes, tables, decisions, history) for developer agents and the `/admin/map` page. |
 
-## How information flows
+<a name="how-information-flows"></a>
+
+## How hybrid RAG and the SQLite knowledge graph work
+
+Semantic embeddings from `bge-m3` via Ollama on CPU are stored in SQLite with `sqlite-vec`. SQLite FTS adds lexical matches. Retrieval uses chunks, entities and the current specification within the selected project. Chat links to source material so findings can be checked; source-linked retrieval does not guarantee that the LLM's conclusions are correct. See [Knowledge and Search](docs/public/knowledge-and-search.md).
 
 ```mermaid
 flowchart LR
@@ -84,6 +102,26 @@ flowchart LR
 | **Storage** | SQLite `data/app.db` (WAL, FK), vectors in sqlite-vec, project files in `data/projects/{id}/`. |
 
 ## Repository structure
+
+### Project map: where to look and when
+
+| Task | Path | When to consult |
+|---|---|---|
+| Deployment | [INSTALL.md](INSTALL.md), [docs/public/deployment-overview.md](docs/public/deployment-overview.md) | Initial setup or a change of hardware/model provider |
+| Architecture | [docs/public/architecture.md](docs/public/architecture.md), [app/app/](app/app/) | Understanding the pipeline and server components |
+| Transcription | [asr/](asr/), [docs/public/meetings-and-asr.md](docs/public/meetings-and-asr.md) | Investigating audio, timelines and speaker assignment |
+| Retrieval and knowledge | [app/app/services/](app/app/services/), [docs/public/knowledge-and-search.md](docs/public/knowledge-and-search.md) | Changes to retrieval, entities, graph, conflicts or specifications |
+| AI agent integration | [app/app/mcp/](app/app/mcp/), [docs/public/mcp.md](docs/public/mcp.md) | Before MCP calls, scope selection or contract changes |
+| Tests and decisions | [docs/TESTING.md](docs/TESTING.md), [docs/DECISIONS.md](docs/DECISIONS.md), [AGENTS.md](AGENTS.md) | Before changing behavior or closing a task |
+
+### Architecture decisions and caveats
+
+- A single server and GPU worker simplify VRAM scheduling; they do not establish large-team scalability.
+- Retrieval is scoped to the selected project, with server-side access checks. An architectural description is not an independent security audit.
+- Local LM Studio and external Cursor API have different data flows. Select the appropriate provider and optional integrations ([Privacy](docs/public/privacy.md)).
+- Parakeet is the canonical transcript and GigaAM checks disputed segments. Speaker identity, extracted requirements and verdicts may need human confirmation.
+- Architecture decisions are recorded in [docs/DECISIONS.md](docs/DECISIONS.md); do not change them silently. The [code project map](docs/PROJECT-MAP.md) is navigation for developers, not the contents of a working project's knowledge base.
+
 
 ```text
 app/app/                 FastAPI web application
@@ -130,6 +168,12 @@ experiments/             Research outside the production path
 | Infrastructure | `llm`, `gpu_phase`, `docker_runtime`, `edge_runtime`, `single_instance`, `rate_limit`, `auth` | LLM adapter, GPU scheduling, services, security |
 | Code index | `project_index/` | Chunking, analysis and hybrid repository search |
 
+## Connecting external AI agents over MCP
+
+The project MCP server `primaryanalitics-project` offers 28 tools over Streamable HTTP with scoped Bearer tokens. A read-only agent can start with `get_guide`, then use `project_overview`, `search_project` and `get_artifact_content` to inspect the retrieved evidence. This illustrates the tool sequence rather than a claimed result of actual inference. Submitting questions or verdicts and using file bundles requires additional scopes; submitted verdicts are not automatically accepted as confirmed requirements.
+
+The separate `primaryanalitics-index` server is for navigating the application source repository, not a second route into project records. See the [MCP reference, scopes and tools](docs/public/mcp.md).
+
 ## Roles and access
 
 Login from the allowlist file `Login_up.txt`; the password determines the role. Session — JWT in a cookie.
@@ -142,26 +186,43 @@ Login from the allowlist file `Login_up.txt`; the password determines the role. 
 
 Someone else's project returns **404**; insufficient role on your own — **403**. The check is always server-side first, then the button.
 
-## Getting started
+<a name="getting-started"></a>
 
-Required: Python 3.10, Docker Desktop, FFmpeg, Ollama (`bge-m3`), LM Studio or a Cursor API key, NVIDIA GPU with CUDA 12.8.
+## Getting started: deploying a local RAG portal on Windows
 
-**`git clone` alone does not start a stand** — the repository contains no model weights, `venv` or secrets. Full installation: [INSTALL.md](INSTALL.md).
+Reference setup: Windows 11, Python 3.10, NVIDIA GPU with CUDA 12.8 (RTX 3090, 24 GB VRAM), Docker Desktop, FFmpeg, Tesseract, Ollama (`bge-m3`) and LM Studio. Cursor API is an optional alternative for LLM steps. See [deployment requirements](docs/public/deployment-overview.md).
 
-With a local LLM you need an **LM Studio server** in front of the portal (`run_server.ps1` or autostart via `scripts\install_lmstudio_autostart.ps1`). The `main` server does not start LM Studio itself (it only checks port 1234 and then loads the model). Ollama and Docker are expected to be ready in advance; the GigaAM container can be started by the portal when processing audio.
+**Cloning alone does not provide a working installation.** Model weights, virtual environments and credentials must be obtained and configured separately. Read [INSTALL.md (Russian)](INSTALL.md) before running the installer, which can install system components and change the local environment. The following sequence is for a new, dedicated Windows machine without another active instance.
 
 ```powershell
-INSTALL.bat                                   # initial installation (see INSTALL.md)
-# after moving the folder / a broken venv:
-# powershell -ExecutionPolicy Bypass -File scripts\setup_env.ps1 -Force
-copy .env.example .env                        # settings and secrets
-copy Login_up.example.txt Login_up.txt        # allowed logins
-.\run_server.ps1 -SkipLoad                    # only if LLM_PROVIDER=lmstudio
-scripts\PrimaryAnalitics-3-Запуск-LM-Studio.bat   # or …-2-Запуск-Cursor.bat
-# or:
-.\venv\Scripts\python.exe -m app.app.main check   # check the stand without starting it
-.\venv\Scripts\python.exe -m app.app.main         # portal + worker + edge
+git clone https://github.com/renesjelen/SKKKK.git
+cd SKKKK
+.\INSTALL.bat
+# Copy example files only when no existing configuration is present
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+if (-not (Test-Path Login_up.txt)) { Copy-Item Login_up.example.txt Login_up.txt }
 ```
+
+Complete the manual installation steps in INSTALL.md: obtain compatible models, configure your own `.env` and access allowlist, and start Ollama and Docker Desktop. For local inference configure `LLM_PROVIDER=lmstudio` and install the LM Studio server and `lms` CLI. Then run the preflight:
+
+```powershell
+.\run_server.ps1 -SkipLoad
+.\venv\Scripts\python.exe -m app.app.main check
+# After a successful preflight: portal + worker + edge
+.\venv\Scripts\python.exe -m app.app.main
+```
+
+In the reference configuration the API binds to `127.0.0.1:1777`. External HTTPS and network access require the configuration in [operations documentation](docs/OPERATIONS.md); do not expose a fresh deployment without setting access controls. The supplied bat launchers are designed to stop previous application instances, so do not use them on a machine that has unrelated active runs.
+
+### First scenario: upload a document and inspect its source
+
+On your dedicated test setup, sign in with an account allowed to create projects. Create a fictional project such as “Sample Project”. For the first run, save a supported HTML document with one line: “Decision: approve the mockup in the next meeting.” No real project content is required.
+
+1. Upload this HTML document to the sample project and wait for processing to reach `done`.
+2. Open project chat and ask: “What decision is recorded in the document?”
+3. Check that the retrieved answer can be traced to the original document. If no source is available or processing has not reached `done`, inspect the queue and model configuration rather than accepting the answer as evidence.
+
+This describes a reproducible expected path for a user's own test, not a claimed result of a specific run. See the [manager guide (Russian)](docs/HOWTO-MANAGER.md).
 
 Point your IDE at `venv\Scripts\python.exe`; launching via the bat files / `scripts\restart.ps1` is more convenient than a bare `main.py`.
 
@@ -176,6 +237,32 @@ Enabled in two steps: the server address is set **once** by the deployer, then e
 3. Button **Projects from Jira** — select the needed projects (task count shown for each) → **Load selected**. Tasks, comments and attachments go through the same pipeline as uploaded files: media goes to transcription, everything enters project memory and chat. Updates are pulled on a schedule (`JIRA_SYNC_MINUTES`, default 30 minutes) or by button on the project page.
 
 Permissions: connect and load — **admin** and **manager**; linking Jira to an existing portal project — **admin** only. Optional check without the portal: `venv\Scripts\python.exe scripts\jira_pull.py` (uses the shared account from `.env`: `JIRA_API_TOKEN`, plus `JIRA_EMAIL` for cloud). Details and history — [docs/JIRA-INTEGRATION-WORK-REPORT.md](docs/JIRA-INTEGRATION-WORK-REPORT.md).
+
+## Frequently asked questions
+
+### Can I run a private RAG system without a cloud LLM?
+
+In `lmstudio` mode ASR, speaker diarization, embeddings, LLM inference and project storage run on the owner’s server. Installation and optional integrations can require external connections. Cursor API receives text in LLM steps; Jira and Telegram use their own network connections. Self-hosting is not the same as a fully air-gapped deployment. See [Privacy](docs/public/privacy.md).
+
+### How does local meeting transcription identify speakers?
+
+Parakeet-TDT 0.6B v3 produces the canonical text and timeline, while GigaAM-v3 independently checks disputed segments. Nemotron 3 handles diarization up to eight speakers in the primary model, with Sortformer as fallback. WeSpeaker helps match known voices; users can confirm names. Errors remain possible. See [Meetings and ASR](docs/public/meetings-and-asr.md).
+
+### How is hybrid RAG different from ordinary file search?
+
+The project-scoped retrieval combines bge-m3 semantic vectors with the SQLite FTS keyword index and related entities. A chat answer can link to a document fragment, a decision or a recording timestamp; the current specification also provides context. References support verification rather than guarantee factual accuracy. See [Knowledge and Search](docs/public/knowledge-and-search.md).
+
+### What hardware and operating system does SKKKK require?
+
+The reference configuration is Windows 11 with an RTX 3090 and 24 GB VRAM. A single GPU worker schedules heavy ASR and LLM work; embeddings run on CPU. There is no independent qualification of platform portability, maximum user count or enterprise throughput. See [Deployment Overview](docs/public/deployment-overview.md).
+
+### Can my own AI agent connect over MCP?
+
+Yes, through a project-scoped token with the required permissions. Read-only access cannot submit verdicts. Agent submissions are treated as data subject to verification, not automatic changes to confirmed requirements. See [MCP for Agents](docs/public/mcp.md).
+
+### What is available from the GitHub repository?
+
+MIT-licensed SKKKK source and deployment documentation; model weights, working project data, credentials and installed system components are not part of the repository. Each deployment requires its own setup and verification. See [Installation](INSTALL.md) and [License](LICENSE).
 
 ## Documentation
 
@@ -198,4 +285,4 @@ Secrets (`.env`, `Login_up.txt`), virtual environments, model weights, binaries 
 
 ## License
 
-Open source under the [MIT](LICENSE) license.
+SKKKK’s own code is distributed under the [MIT](LICENSE) license. Third-party components and model weights have their own license terms.
